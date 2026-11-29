@@ -180,12 +180,17 @@ jobs:
 
   tests:
     needs: [source, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     # The native Docker and Buildbarn cells need the admitted socket and Compose runner image.
     # Generic dspot slots may lack Compose (run 46059177480 on 06f9).
     runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
     timeout-minutes: 30
     env:
       PY: python3.14
+      PANTS_TEST_SHARD: '${{ matrix.shard }}/4'
       PANTS_PANTSD: 'false'
       HONEYCOMB_API_KEY: --DISABLED--
       PANTS_OPENTELEMETRY_ENABLED: 'False'
