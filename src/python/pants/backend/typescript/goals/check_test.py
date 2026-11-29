@@ -18,6 +18,7 @@ from pants.backend.typescript.goals.check_test_utils import (
 )
 from pants.build_graph.address import Address
 from pants.core.goals.check import CheckResults
+from pants.engine.internals.scheduler import ExecutionError
 
 
 def _parse_typescript_build_status(stdout: str) -> str:
@@ -124,6 +125,11 @@ def test_typescript_check_does_not_expand_an_unselected_program() -> None:
         CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
     ).results[0]
     assert result.exit_code == 0, result.stdout + result.stderr
+    broken = runner.get_target(Address("unselected", relative_file_path="index.ts"))
+    with pytest.raises(ExecutionError, match="missing.js"):
+        runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(broken)])]
+        )
 
 
 def test_typescript_check_failure(

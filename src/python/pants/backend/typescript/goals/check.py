@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 from pants.backend.javascript.nodejs_project import AllNodeJSProjects, find_node_js_projects
 from pants.backend.javascript.package_json import (
     AllPackageJson,
+    NodePackageNameField,
     OwningNodePackageRequest,
     PackageJson,
-    NodePackageNameField,
     all_package_json,
     find_owning_package,
 )
