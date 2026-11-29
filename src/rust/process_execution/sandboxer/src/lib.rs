@@ -41,6 +41,22 @@ mod tests;
 #[cfg(test)]
 mod test_util;
 
+/// The sandboxer's runtime, with `workers` worker threads. Materializing a directory runs one blocking file operation
+/// per file, so the size of the blocking pool is how many threads, and stacks, the sandboxer holds.
+pub fn runtime(workers: usize) -> io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers.max(1))
+        .max_blocking_threads(max_blocking_threads(workers))
+        .enable_all()
+        .build()
+}
+
+/// The most blocking threads the sandboxer runs beside `workers` worker threads: Pants' own executor rule, whose
+/// `max_threads` is 4 x its core threads and includes the workers.
+pub fn max_blocking_threads(workers: usize) -> usize {
+    3 * workers.max(1)
+}
+
 // The Sandboxer is a solution to the following problem:
 //
 // For isolation, Pants executes subprocesses in "sandbox directories". Just before executing a
@@ -251,7 +267,11 @@ impl SandboxerGrpcImpl {
                 dir_digest,
                 false,
                 &mutable_paths,
-                Permissions::Writable,
+                if r.read_only {
+                    Permissions::ReadOnly
+                } else {
+                    Permissions::Writable
+                },
             )
             .await
             .map_err(|e| e.to_string())?;
@@ -336,6 +356,35 @@ impl SandboxerClient {
         dir_digest: &DirectoryDigest,
         mutable_paths: &[String],
     ) -> Result<(), String> {
+        self.request_materialize(
+            destination,
+            destination_root,
+            dir_digest,
+            mutable_paths,
+            false,
+        )
+        .await
+    }
+
+    /// Writes the directory read-only: an immutable input, linked into many sandboxes.
+    pub async fn materialize_read_only_directory(
+        &mut self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+    ) -> Result<(), String> {
+        self.request_materialize(destination, destination_root, dir_digest, &[], true)
+            .await
+    }
+
+    async fn request_materialize(
+        &mut self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+        mutable_paths: &[String],
+        read_only: bool,
+    ) -> Result<(), String> {
         let request = tonic::Request::new(MaterializeDirectoryRequest {
             destination: destination
                 .to_str()
@@ -353,6 +402,7 @@ impl SandboxerClient {
                 .to_string(),
             digest: Some(dir_digest.as_digest().into()),
             mutable_paths: mutable_paths.to_vec(),
+            read_only,
         });
 
         self.grpc_client
@@ -571,10 +621,46 @@ impl Sandboxer {
                     .ok_or_else(|| format!("Path is not valid string: {rp:?}"))
             })
             .collect::<Result<Vec<_>, _>>()?;
+        self.materialize(
+            destination,
+            destination_root,
+            dir_digest,
+            &mutable_paths,
+            false,
+        )
+        .await
+    }
+
+    /// Writes the directory read-only, in the sandboxer process: an immutable input (a tool's installed
+    /// package store) linked into many sandboxes, whose files then never pass through this process.
+    pub async fn materialize_read_only_directory(
+        &self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+    ) -> Result<(), String> {
+        self.materialize(destination, destination_root, dir_digest, &[], true)
+            .await
+    }
+
+    async fn materialize(
+        &self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+        mutable_paths: &[String],
+        read_only: bool,
+    ) -> Result<(), String> {
         let ret = self
             .client()
             .await?
-            .materialize_directory(destination, destination_root, dir_digest, &mutable_paths)
+            .request_materialize(
+                destination,
+                destination_root,
+                dir_digest,
+                mutable_paths,
+                read_only,
+            )
             .await;
         if ret.is_err() {
             // The server might be down for some reason (e.g., it has not been initially started
@@ -584,7 +670,13 @@ impl Sandboxer {
             return self
                 .client()
                 .await?
-                .materialize_directory(destination, destination_root, dir_digest, &mutable_paths)
+                .request_materialize(
+                    destination,
+                    destination_root,
+                    dir_digest,
+                    mutable_paths,
+                    read_only,
+                )
                 .await;
         }
         ret
