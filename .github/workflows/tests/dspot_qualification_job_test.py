@@ -26,3 +26,13 @@ def test_selected_tests_use_the_slot_cpu_budget() -> None:
     assert '"$PY" build-support/bin/dspot_slot_cpus.py' in commands
     assert 'echo "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" >> "$GITHUB_ENV"' in commands
     assert commands.index("dspot_slot_cpus.py") < commands.index("time ./pants")
+
+
+def test_qualification_runs_every_native_shard_even_when_one_fails() -> None:
+    jobs = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())["jobs"]
+    job = jobs["tests"]
+    shards = job["strategy"]["matrix"]["shard"]
+    assert sorted(shards) == list(range(len(shards))) and len(shards) > 1
+    assert job["strategy"]["fail-fast"] is False
+    assert job["env"]["PANTS_TEST_SHARD"] == "${{ matrix.shard }}/" + str(len(shards))
+    assert "tests" in jobs["result"]["needs"] and not job.get("continue-on-error", False)
