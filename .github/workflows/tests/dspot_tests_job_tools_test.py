@@ -42,10 +42,60 @@ def test_tests_job_installs_upstreams_test_interpreters() -> None:
         s for s in steps_of_the_tests_job() if s.get("uses", "").startswith("actions/setup-python@")
     ]
     assert len(setup) == 1
-    installed = set(setup[0]["with"]["python-version"].split())
-    # 3.14 is the pinned standalone interpreter the bootstrap step puts on PATH. setup-python
-    # publishes no 3.7 for the runners' Ubuntu 24.04.
+    installed = {
+        ".".join(version.split(".")[:2]) for version in setup[0]["with"]["python-version"].split()
+    }
+    # setup-python publishes no 3.7 for the runners' Ubuntu 24.04. Exact patch pins on
+    # the release line still provide their corresponding upstream minor versions.
     assert set(PYTHON_VERSIONS_PER_PLATFORM[Platform.LINUX_X86_64]) - {"3.7", "3.14"} <= installed
+
+
+def test_tests_job_runs_pants_at_the_slots_cpus() -> None:
+    # Pants runs one process per CPU it sees, and a runner's container sees the host's CPUs: the job
+    # sets it from the slot's granted CPUs before Pants runs, never a fixed number in its env.
+    workflow = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())
+    assert "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM" not in workflow["jobs"]["tests"]["env"]
+    runs = [s.get("run", "") for s in workflow["jobs"]["tests"]["steps"]]
+    budget = next(i for i, r in enumerate(runs) if "build-support/bin/dspot_slot_cpus.py" in r)
+    assert "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=" in runs[budget]
+    assert budget < next(i for i, r in enumerate(runs) if "./pants" in r)
+
+
+def test_tests_job_restores_and_saves_its_pants_cache() -> None:
+    workflow = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())
+    job = workflow["jobs"]["tests"]
+    env = job["env"]
+    # A restored LMDB must be owned by this job, never extracted onto a live host store.
+    assert env["XDG_CACHE_HOME"] == "${{ github.workspace }}/.pants.d/qualification-cache"
+    assert "XDG_CACHE_HOME" in env["PANTS_TEST_EXTRA_ENV_VARS"]
+    assert "HERMETIC_ENV" in env["PANTS_TEST_EXTRA_ENV_VARS"]
+    assert env["HERMETIC_ENV"] == "XDG_CACHE_HOME"
+    assert env["PANTS_PANTSD"] == "false"
+
+    steps = job["steps"]
+    restore = next(
+        i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/cache/restore@")
+    )
+    save = next(
+        i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/cache/save@")
+    )
+    selection = next(
+        i for i, s in enumerate(steps) if "dspot_qualified_selection.py" in s.get("run", "")
+    )
+    execute = [i for i, s in enumerate(steps) if "./pants" in s.get("run", "")]
+    assert len(execute) == 2
+    assert restore < selection < execute[0] < execute[1] < save
+    assert steps[restore]["with"]["path"] == "${{ env.XDG_CACHE_HOME }}/pants"
+    assert steps[save]["with"]["path"] == steps[restore]["with"]["path"]
+    assert (
+        steps[save]["with"]["key"] == "${{ steps.qualification-cache.outputs.cache-primary-key }}"
+    )
+    key = steps[restore]["with"]["key"]
+    assert "${{ github.run_id }}" in key and "${{ github.run_attempt }}" in key
+    assert steps[restore]["with"]["restore-keys"] in key
+    # Keep work from a normally failed test pass, but do not snapshot a cancelled process.
+    assert "!cancelled()" in steps[save]["if"]
+    assert "success()" not in steps[save]["if"]
 
 
 def test_tests_job_uses_the_granted_cpu_budget_before_selection() -> None:
@@ -60,3 +110,14 @@ def test_tests_job_uses_the_granted_cpu_budget_before_selection() -> None:
     assert budget < selection
     assert "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" in steps[budget]["run"]
     assert '>> "$GITHUB_ENV"' in steps[budget]["run"]
+
+
+def test_every_shard_can_publish_a_distinct_cache_generation() -> None:
+    job = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())["jobs"]["tests"]
+    restore = next(s for s in job["steps"] if s.get("id") == "qualification-cache")
+    key = restore["with"]["key"]
+    keys = {
+        key.replace("${{ matrix.shard }}", str(shard))
+        for shard in job["strategy"]["matrix"]["shard"]
+    }
+    assert len(keys) == 8, "an immutable cache key must not discard later shards' warmed inputs"
