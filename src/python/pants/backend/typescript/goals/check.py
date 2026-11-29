@@ -46,6 +46,7 @@ from pants.core.goals.package import (
 from pants.core.target_types import FileSourceField, ResourceSourceField
 from pants.core.util_rules.source_files import SourceFilesRequest, determine_source_files
 from pants.core.util_rules.system_binaries import CpBinary, FindBinary, MkdirBinary, TouchBinary
+from pants.engine.addresses import Addresses
 from pants.engine.fs import (
     EMPTY_DIGEST,
     CreateDigest,
@@ -56,18 +57,20 @@ from pants.engine.fs import (
 )
 from pants.engine.internals.graph import (
     OwnersRequest,
+    determine_explicitly_provided_dependencies,
     find_all_targets,
     find_owners,
     find_valid_field_sets,
     hydrate_sources,
+    resolve_targets,
     transitive_targets,
 )
 from pants.engine.internals.native_engine import MergeDigests
 from pants.engine.internals.selectors import concurrently
 from pants.engine.intrinsics import (
     create_digest,
-    digest_to_snapshot,
     execute_process,
+    get_digest_entries,
     merge_digests,
     path_globs_to_digest,
 )
@@ -75,6 +78,8 @@ from pants.engine.process import Process
 from pants.engine.rules import collect_rules, implicitly, rule
 from pants.engine.target import (
     AllTargets,
+    Dependencies,
+    ExplicitlyProvidedDependenciesRequest,
     FieldSet,
     FieldSetsPerTargetRequest,
     HydrateSourcesRequest,
@@ -375,6 +380,44 @@ async def _prepare_compilation_input(
     return await merge_digests(MergeDigests([all_workspace_sources, config_digest]))
 
 
+async def _hydrate_declared_json_metadata(project_targets: list[Target]) -> Digest:
+    # A declared parent configuration may sit outside the Node project. Follow
+    # literal file dependencies, never inferred imports of unselected programs.
+    pending = project_targets
+    seen: set[Address] = set()
+    metadata: dict[Address, Target] = {}
+    while pending:
+        seen.update(target.address for target in pending)
+        for target in pending:
+            if target.has_field(FileSourceField) and target[FileSourceField].file_path.endswith(
+                ".json"
+            ):
+                metadata[target.address] = target
+        explicit = await concurrently(
+            determine_explicitly_provided_dependencies(
+                ExplicitlyProvidedDependenciesRequest(target[Dependencies]), **implicitly()
+            )
+            for target in pending
+            if target.has_field(Dependencies) and target[Dependencies].value
+        )
+        declared = await resolve_targets(
+            **implicitly(
+                Addresses(
+                    address
+                    for dependencies in explicit
+                    for address in dependencies.includes
+                    if address not in dependencies.ignores
+                )
+            )
+        )
+        pending = [
+            target
+            for target in declared
+            if target.has_field(FileSourceField) and target.address not in seen
+        ]
+    return await _hydrate_project_sources(list(metadata.values()))
+
+
 async def _hydrate_active_program_sources(
     project: NodeJSProject, project_targets: list[Target], source_files: frozenset[str]
 ) -> Digest:
@@ -431,7 +474,7 @@ async def _select_tsconfig_programs(
     input_digest: Digest,
     project_ts_configs: list[TSConfig],
     selected_files: tuple[str, ...],
-    asset_paths: tuple[str, ...],
+    candidate_paths: tuple[str, ...],
     global_options: GlobalOptions,
     project_resolve: ChosenNodeResolve,
 ) -> TypeScriptPrograms | CheckResult:
@@ -488,13 +531,13 @@ async def _select_tsconfig_programs(
         )
         # --showConfig enumerates filenames; it does not parse source contents. Supply
         # empty candidate files for this discovery only, without hydrating their blobs.
-        # Inventory only sources/configs: the installed resolve can contain cyclic pnpm
-        # workspace links. Preserve that resolve for execution without walking its links.
-        existing = await digest_to_snapshot(query_input)
-        existing_files = set(existing.files)
+        # The package environment can already supply actual exported files. Read its
+        # entries without following the installed resolve's cyclic workspace links;
+        # neither those files nor symlinks may be replaced by empty inventory entries.
+        existing_files = {entry.path for entry in await get_digest_entries(process.input_digest)}
         inventory = await create_digest(
             CreateDigest(
-                [FileContent(asset, b"") for asset in asset_paths if asset not in existing_files]
+                [FileContent(path, b"") for path in candidate_paths if path not in existing_files]
             )
         )
         discovery_input = await merge_digests(MergeDigests([process.input_digest, inventory]))
@@ -632,19 +675,13 @@ async def _typecheck_single_project(
         else ChosenNodeResolve(project)
     )
 
-    # Imported assets come from the inferred dependency closure. Unimported declarations
-    # are discovered by their filenames below, then hydrated only for active programs.
-    # --showConfig needs filenames and configuration contents, never source blobs
-    # or the inferred dependencies of unrelated programs in this Node resolve.
-    all_workspace_sources = await create_digest(
-        CreateDigest(
-            [FileContent(target[JSRuntimeSourceField].file_path, b"") for target in project_targets]
-        )
-    )
+    # Discovery starts with real configuration metadata. All filename placeholders
+    # are added after package preparation, so exported sources keep their real bytes.
+    # Source hydration and inferred imports remain deferred until program selection.
     input_digest = await _prepare_compilation_input(
         project_package_jsons,
         project_ts_configs,
-        all_workspace_sources,
+        EMPTY_DIGEST,
     )
     package_output_dirs = _collect_package_output_dirs(
         project, project_ts_configs, Path(project.root_dir)
@@ -658,13 +695,24 @@ async def _typecheck_single_project(
         for target in candidates
         if target.has_field(FileSourceField)
     }
+    # JSON is configuration metadata as well as a possible compiler input. TypeScript
+    # can read arbitrary declared JSON files through extends during --showConfig:
+    # empty placeholders would change files/include/exclude inheritance. Preserve
+    # their bytes without inferring dependencies of any unselected source program.
+    json_metadata = await _hydrate_declared_json_metadata([*project_targets, *assets.values()])
+    input_digest = await merge_digests(MergeDigests([input_digest, json_metadata]))
     selection = await _select_tsconfig_programs(
         project,
         subsystem,
         input_digest,
         project_ts_configs,
         tuple(field_set.sources.file_path for field_set in field_sets),
-        tuple(assets),
+        tuple(
+            dict.fromkeys(
+                [target[JSRuntimeSourceField].file_path for target in project_targets]
+                + list(assets)
+            )
+        ),
         global_options,
         project_resolve,
     )

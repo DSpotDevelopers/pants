@@ -16,6 +16,73 @@ from pants.build_graph.address import Address
 from pants.core.goals.check import CheckResults
 
 
+@pytest.mark.parametrize("membership", ["files", "include", "exclude"])
+@pytest.mark.parametrize("selected", ["outside", "broken"])
+def test_extended_config_preserves_program_membership(membership: str, selected: str) -> None:
+    runner = _create_rule_runner("pnpm")
+    basic = _load_project_test_files("basic_project")
+    inherited = {
+        "files": {"files": ["other/index.ts"]},
+        "include": {"include": ["other/*.ts"]},
+        "exclude": {"include": ["**/*.ts"], "exclude": ["selected"]},
+    }[membership]
+    runner.write_files(
+        {
+            "package.json": basic["basic_project/package.json"],
+            "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+            "BUILD": "package_json(name='workspace')\n"
+            "file(name='compiler-options', source='compiler-options.json')",
+            "tsconfig.json": json.dumps(
+                {"extends": "./compiler-options.json", "compilerOptions": {"outDir": "dist"}}
+            ),
+            "compiler-options.json": json.dumps(inherited),
+            "selected/BUILD": "typescript_sources(dependencies=['//:compiler-options'])",
+            "selected/index.ts": "export const value: number = 1;",
+            "other/BUILD": "typescript_sources(dependencies=['//:compiler-options'])",
+            "other/index.ts": "export const wrong: string = 42;",
+        }
+    )
+    directory = "selected" if selected == "outside" else "other"
+    target = runner.get_target(Address(directory, relative_file_path="index.ts"))
+    result = runner.request(
+        CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+    ).results[0]
+    assert result.exit_code == (0 if selected == "outside" else 1), result.stdout + result.stderr
+    if selected == "broken":
+        assert "TS2322" in result.stdout
+
+
+def test_extended_config_outside_node_project() -> None:
+    runner = _create_rule_runner("pnpm")
+    files = {
+        "app/" + path.removeprefix("basic_project/"): content
+        for path, content in _load_project_test_files("basic_project").items()
+    }
+    files.update(
+        {
+            "BUILD": "file(name='compiler-options', source='compiler-options.json')",
+            "compiler-options.json": '{"files":["app/other/index.ts"]}',
+            "app/tsconfig.json": json.dumps(
+                {"extends": "../compiler-options.json", "compilerOptions": {"outDir": "dist"}}
+            ),
+            "app/src/BUILD": "typescript_sources(name='ts_sources', dependencies=['//:compiler-options'])",
+            "app/other/BUILD": "typescript_sources(dependencies=['//:compiler-options'])",
+            "app/other/index.ts": "export const wrong: string = 42;",
+        }
+    )
+    runner.write_files(files)
+    for directory, name, expected in [("src", "ts_sources", 0), ("other", "other", 1)]:
+        target = runner.get_target(
+            Address(f"app/{directory}", target_name=name, relative_file_path="index.ts")
+        )
+        result = runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+        ).results[0]
+        assert result.exit_code == expected, result.stdout + result.stderr
+        if expected:
+            assert "TS2322" in result.stdout
+
+
 @pytest.mark.parametrize("config_style", ["directory", "named", "arbitrary"])
 @pytest.mark.parametrize("selection", ["clean", "broken", "dependency", "both"])
 def test_check_selects_tsconfig_program_without_unrelated_sibling(
