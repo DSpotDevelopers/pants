@@ -18,6 +18,7 @@ from pants.backend.typescript.goals.check_test_utils import (
 )
 from pants.build_graph.address import Address
 from pants.core.goals.check import CheckResults
+from pants.engine.internals.scheduler import ExecutionError
 
 
 def _parse_typescript_build_status(stdout: str) -> str:
@@ -97,6 +98,38 @@ def test_typescript_check_success(
 
     assert len(results.results) == 1
     assert results.results[0].exit_code == 0
+
+
+def test_typescript_check_does_not_expand_an_unselected_program() -> None:
+    runner = _create_rule_runner("pnpm")
+    runner.set_options(
+        ["--nodejs-package-manager=pnpm", "--nodejs-infer-unowned-dependency-behavior=error"],
+        env_inherit={"PATH"},
+    )
+    basic = _load_project_test_files("basic_project")
+    runner.write_files(
+        {
+            "package.json": basic["basic_project/package.json"],
+            "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+            "BUILD": "package_json(name='workspace')",
+            "selected/BUILD": "typescript_sources()",
+            "selected/tsconfig.json": '{"compilerOptions":{"outDir":"dist"},"include":["*.ts"]}',
+            "selected/index.ts": "export const value: number = 1;",
+            "unselected/BUILD": "typescript_sources()",
+            "unselected/tsconfig.json": '{"compilerOptions":{"outDir":"dist"},"include":["*.ts"]}',
+            "unselected/index.ts": "import { missing } from './missing.js'; export const value = missing;",
+        }
+    )
+    target = runner.get_target(Address("selected", relative_file_path="index.ts"))
+    result = runner.request(
+        CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+    ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    broken = runner.get_target(Address("unselected", relative_file_path="index.ts"))
+    with pytest.raises(ExecutionError, match="missing.js"):
+        runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(broken)])]
+        )
 
 
 def test_typescript_check_failure(

@@ -21,7 +21,7 @@ from pants.build_graph.address import Address
 from pants.core.goals.check import CheckResults
 from pants.engine.fs import CreateDigest, Digest, DigestEntries, FileContent, Snapshot, SymlinkEntry
 from pants.engine.internals.native_engine import MergeDigests
-from pants.engine.intrinsics import create_digest, merge_digests
+from pants.engine.intrinsics import create_digest, digest_to_snapshot, merge_digests
 from pants.engine.process import FallibleProcessResult, Process
 
 
@@ -38,7 +38,6 @@ def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
     installed: set[Digest] = set()
     executions: list[Process] = []
     prepare = check.prepare_tool_process
-    snapshot = check.digest_to_snapshot
     execute = check.execute_process
 
     async def install_links(*args: Any, **kwargs: Any) -> Process:
@@ -59,7 +58,7 @@ def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
     async def source_inventory(digest: Digest) -> Snapshot:
         # Refuse before walking the cycle, so the red control cannot exhaust its host.
         assert digest not in installed, "discovery snapshots the installed workspace cycle"
-        return await snapshot(digest)
+        return await digest_to_snapshot(digest)
 
     async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
         executions.append(process)
@@ -67,7 +66,7 @@ def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
 
     with (
         patch.object(check, "prepare_tool_process", install_links),
-        patch.object(check, "digest_to_snapshot", source_inventory),
+        patch.object(check, "digest_to_snapshot", source_inventory, create=True),
         patch.object(check, "execute_process", capture_execution),
     ):
         results = runner.request(
@@ -163,25 +162,37 @@ JS_TYPE_ERROR_FILE_NUMBER_TO_STRING = (
 )
 
 
-def test_compiler_receives_declared_package_export_data() -> None:
+@pytest.mark.parametrize("asset_kind", ["json", "declaration"])
+def test_compiler_receives_declared_package_export_data(asset_kind: str) -> None:
     runner = _create_rule_runner("pnpm")
     files = _load_project_test_files("basic_project")
+    asset = "schema.json" if asset_kind == "json" else "schema.d.ts"
     package = json.loads(files["basic_project/package.json"])
-    package["exports"] = {"./schema": "./schema.json"}
+    package["exports"] = {"./schema": f"./{asset}"}
     files["basic_project/package.json"] = json.dumps(package)
     files["basic_project/BUILD"] = (
-        'package_json(dependencies=[":schema"])\nfile(name="schema", source="schema.json")\n'
+        f'package_json(dependencies=[":schema"])\nfile(name="schema", source="{asset}")\n'
     )
+    if asset_kind == "declaration":
+        # Exported data can also have a normal TypeScript source owner.
+        files["basic_project/BUILD"] += (
+            "typescript_sources(name='exports', sources=['schema.d.ts'])\n"
+        )
     config = json.loads(files["basic_project/tsconfig.json"])
     config["compilerOptions"].update(
         module="NodeNext", moduleResolution="NodeNext", rootDir=".", resolveJsonModule=True
     )
-    config["include"].append("schema.json")
+    config["include"].append(asset)
     files["basic_project/tsconfig.json"] = json.dumps(config)
-    files["basic_project/schema.json"] = '{"answer":42}'
+    files[f"basic_project/{asset}"] = (
+        '{"answer":42}' if asset_kind == "json" else "export declare const answer: number;"
+    )
     source = (
         f"import schema from '{package['name']}/schema' with {{type:'json'}};\n"
         "export const answer: number = schema.answer;\n"
+        if asset_kind == "json"
+        else f"import {{answer as value}} from '{package['name']}/schema';\n"
+        "export const answer: number = value;\n"
     )
     files["basic_project/src/index.ts"] = source
     runner.write_files(files)
