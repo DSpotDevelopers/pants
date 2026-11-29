@@ -130,3 +130,37 @@ async fn test_each_sandboxer_of_one_process_has_its_own_socket() {
         .unwrap();
     assert_ne!(first.socket_path(), second.socket_path());
 }
+
+#[test]
+fn test_the_sandboxer_runtime_bounds_its_blocking_threads() {
+    // Materializing pnpm's store runs one blocking file operation per file (44,699 of them): the runtime must not
+    // grow a thread, and a stack, per file in flight.
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let workers = 2;
+    let running = Arc::new(AtomicUsize::new(0));
+    let most = Arc::new(AtomicUsize::new(0));
+    crate::runtime(workers).unwrap().block_on(async {
+        let operations: Vec<_> = (0..64)
+            .map(|_| {
+                let (running, most) = (running.clone(), most.clone());
+                tokio::task::spawn_blocking(move || {
+                    let now = running.fetch_add(1, Ordering::SeqCst) + 1;
+                    most.fetch_max(now, Ordering::SeqCst);
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    running.fetch_sub(1, Ordering::SeqCst);
+                })
+            })
+            .collect();
+        for operation in operations {
+            operation.await.unwrap();
+        }
+    });
+    let most = most.load(Ordering::SeqCst);
+    assert!(most >= 1);
+    assert!(
+        most <= crate::max_blocking_threads(workers),
+        "{most} blocking operations ran at once beside {workers} workers"
+    );
+}

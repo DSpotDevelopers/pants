@@ -41,6 +41,21 @@ mod tests;
 #[cfg(test)]
 mod test_util;
 
+/// The sandboxer's runtime, with `workers` worker threads. Materializing a directory runs one blocking file operation
+/// per file, so the size of the blocking pool is how many threads, and stacks, the sandboxer holds.
+pub fn runtime(workers: usize) -> io::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(workers.max(1))
+        .enable_all()
+        .build()
+}
+
+/// The most blocking threads the sandboxer runs beside `workers` worker threads: Pants' own executor rule, whose
+/// `max_threads` is 4 x its core threads and includes the workers.
+pub fn max_blocking_threads(workers: usize) -> usize {
+    3 * workers.max(1)
+}
+
 // The Sandboxer is a solution to the following problem:
 //
 // For isolation, Pants executes subprocesses in "sandbox directories". Just before executing a
