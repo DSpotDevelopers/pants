@@ -46,6 +46,7 @@ mod test_util;
 pub fn runtime(workers: usize) -> io::Result<tokio::runtime::Runtime> {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(workers.max(1))
+        .max_blocking_threads(max_blocking_threads(workers))
         .enable_all()
         .build()
 }
