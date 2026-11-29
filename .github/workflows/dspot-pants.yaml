@@ -182,6 +182,13 @@ jobs:
     # Generic dspot slots may lack Compose (run 46059177480 on 06f9).
     runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
     timeout-minutes: 30
+    # A root BUILD edit also selects core dependents: run the whole selection in native shards.
+    # Keep one active job and one process per job; partitioning adds no concurrent runner demand.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       PY: python3.14
       PANTS_PANTSD: 'false'
@@ -228,10 +235,20 @@ jobs:
           path: src/python/pants
       - name: Restore executable permissions
         run: chmod +x src/python/pants/bin/native_client src/python/pants/bin/sandboxer src/python/pants/bin/pants_lock
-      - name: Run only the patch and its direct dependent suites
+      - name: Lint the patch and its direct dependents once
+        if: matrix.shard == 0
         env:
           BASE: ${{ needs.source.outputs.base }}
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          TIMEFORMAT='lint elapsed=%R user=%U system=%S seconds'
+          time ./pants --changed-since="$BASE" --changed-dependents=direct lint
+      - name: Test the patch and its direct dependents with native Pants sharding
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+          PANTS_TEST_SHARD: ${{ matrix.shard }}/8
           # DSpot's Pants build does not use Docker environments; these tests need a Docker daemon our runners do not
           # give PR jobs (the docker-socket guard refuses Pants' sandbox bind mounts). Each is named by its pytest node
           # id, so the rest of its file still runs.
@@ -240,7 +257,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          time ./pants --changed-since="$BASE" --changed-dependents=direct lint test
+          time ./pants --changed-since="$BASE" --changed-dependents=direct test
       - name: Report test memory
         if: always()
         run: |
