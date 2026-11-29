@@ -394,7 +394,9 @@ async def _hydrate_active_program_sources(
         if owner.target and owner.target.address.spec_path != project.root_dir:
             workspace_sources.setdefault(owner.target.address, set()).add(target.address)
     while True:
-        dependencies = await transitive_targets(TransitiveTargetsRequest(sorted(roots)), **implicitly())
+        dependencies = await transitive_targets(
+            TransitiveTargetsRequest(sorted(roots)), **implicitly()
+        )
         expanded = set(roots)
         # A workspace import can infer package.json without its source entry points.
         # Retain that package's sources, including its own imports, rather than every
