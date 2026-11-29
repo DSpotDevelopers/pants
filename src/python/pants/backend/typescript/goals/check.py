@@ -16,6 +16,7 @@ from pants.backend.javascript.package_json import (
     AllPackageJson,
     OwningNodePackageRequest,
     PackageJson,
+    NodePackageNameField,
     all_package_json,
     find_owning_package,
 )
@@ -174,9 +175,7 @@ def _collect_project_configs(
     return project_package_jsons, project_ts_configs
 
 
-async def _collect_config_files_for_project(
-    project: NodeJSProject,
-    targets: list[Target],
+def _collect_config_files_for_project(
     project_package_jsons: list,
     project_ts_configs: list[TSConfig],
 ) -> list[str]:
@@ -187,19 +186,6 @@ async def _collect_config_files_for_project(
 
     for ts_config in project_ts_configs:
         config_files.append(ts_config.path)
-
-    # Add file() targets that are dependencies of JS/TS targets.
-    # Note: Package manager config files
-    # (.npmrc, .pnpmrc, pnpm-workspace.yaml) should be dependencies of package_json targets
-    # since they affect package installation, not TypeScript compilation directly.
-    target_addresses = [target.address for target in targets]
-    transitive_targets_result = await transitive_targets(
-        TransitiveTargetsRequest(target_addresses), **implicitly()
-    )
-
-    for target in transitive_targets_result.closure:
-        if target.has_field(FileSourceField):
-            config_files.append(target[FileSourceField].file_path)
 
     return config_files
 
@@ -372,15 +358,11 @@ async def _hydrate_project_sources(
 
 
 async def _prepare_compilation_input(
-    project: NodeJSProject,
-    project_targets: list[Target],
     project_package_jsons: list,
     project_ts_configs: list[TSConfig],
     all_workspace_sources: Digest,
 ) -> Digest:
-    config_files = await _collect_config_files_for_project(
-        project, project_targets, project_package_jsons, project_ts_configs
-    )
+    config_files = _collect_config_files_for_project(project_package_jsons, project_ts_configs)
     config_digest = (
         await path_globs_to_digest(
             PathGlobs(config_files, glob_match_error_behavior=GlobMatchErrorBehavior.ignore),
@@ -391,6 +373,47 @@ async def _prepare_compilation_input(
     )
 
     return await merge_digests(MergeDigests([all_workspace_sources, config_digest]))
+
+
+async def _hydrate_active_program_sources(
+    project: NodeJSProject, project_targets: list[Target], source_files: frozenset[str]
+) -> Digest:
+    # Discover program membership from filenames first. Only active roots may cause
+    # dependency inference, source hydration, or workspace-package source expansion.
+    roots = {
+        target.address
+        for target in project_targets
+        if target[JSRuntimeSourceField].file_path in source_files
+    }
+    owners = await concurrently(
+        find_owning_package(OwningNodePackageRequest(target.address), **implicitly())
+        for target in project_targets
+    )
+    workspace_sources: dict[Address, set[Address]] = {}
+    for target, owner in zip(project_targets, owners):
+        if owner.target and owner.target.address.spec_path != project.root_dir:
+            workspace_sources.setdefault(owner.target.address, set()).add(target.address)
+    while True:
+        dependencies = await transitive_targets(TransitiveTargetsRequest(sorted(roots)), **implicitly())
+        expanded = set(roots)
+        # A workspace import can infer package.json without its source entry points.
+        # Retain that package's sources, including its own imports, rather than every
+        # package's sources in the Node resolve (the compiler-input contract in patch6).
+        for target in dependencies.closure:
+            if target.has_field(NodePackageNameField):
+                expanded.update(workspace_sources.get(target.address, ()))
+        if expanded == roots:
+            break
+        roots = expanded
+    return await _hydrate_project_sources(
+        [
+            target
+            for target in dependencies.closure
+            if target.has_field(JSRuntimeSourceField)
+            or target.has_field(FileSourceField)
+            or target.has_field(ResourceSourceField)
+        ]
+    )
 
 
 @dataclass(frozen=True)
@@ -609,10 +632,14 @@ async def _typecheck_single_project(
 
     # Imported assets come from the inferred dependency closure. Unimported declarations
     # are discovered by their filenames below, then hydrated only for active programs.
-    all_workspace_sources = await _hydrate_project_sources(project_targets)
+    # --showConfig needs filenames and configuration contents, never source blobs
+    # or the inferred dependencies of unrelated programs in this Node resolve.
+    all_workspace_sources = await create_digest(
+        CreateDigest(
+            [FileContent(target[JSRuntimeSourceField].file_path, b"") for target in project_targets]
+        )
+    )
     input_digest = await _prepare_compilation_input(
-        project,
-        project_targets,
         project_package_jsons,
         project_ts_configs,
         all_workspace_sources,
@@ -650,6 +677,13 @@ async def _typecheck_single_project(
         )
     actual_assets = await _hydrate_project_sources(
         [target for path, target in assets.items() if path in selection.source_files]
+    )
+    actual_sources = await _hydrate_active_program_sources(
+        project, project_targets, selection.source_files
+    )
+    # Drop the discovery inventory: the compiler receives actual active contents.
+    input_digest = await _prepare_compilation_input(
+        project_package_jsons, project_ts_configs, actual_sources
     )
     selected_configs = await path_globs_to_digest(PathGlobs(selection.config_files), **implicitly())
     # The compile gets actual contents only. Discovery's empty inventory never reaches tsc --build.

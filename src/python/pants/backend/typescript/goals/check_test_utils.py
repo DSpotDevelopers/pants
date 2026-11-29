@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pants.backend.javascript import package_json
+from pants.backend.javascript.dependency_inference import rules as javascript_inference
 from pants.backend.javascript.subsystems import nodejs_tool
 from pants.backend.javascript.target_types import JSSourcesGeneratorTarget
 from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
@@ -30,6 +31,7 @@ def _create_rule_runner(package_manager: str) -> RuleRunner:
     rule_runner = RuleRunner(
         rules=[
             *nodejs_tool.rules(),
+            *javascript_inference.rules(),
             *check.rules(),
             *package.rules(),
             QueryRule(CheckResults, [TypeScriptCheckRequest]),
