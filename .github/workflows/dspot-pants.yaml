@@ -161,6 +161,13 @@ jobs:
           if ! git diff --quiet "$BASE...HEAD" -- src/rust/process_execution/docker; then
             ./cargo test --locked --release -p docker volume_archive::
           fi
+      - name: Test changed store and sandboxer in Rust
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+        run: |
+          if ! git diff --quiet "$BASE...HEAD" -- src/rust/fs/store src/rust/process_execution/sandboxer src/rust/sharded_lmdb; then
+            ./cargo test --locked --release -p store -p sandboxer -p sharded_lmdb
+          fi
       - name: Retain the matching native engine
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -194,9 +201,16 @@ jobs:
     needs: [source, build]
     # The build's runner class: the focused suites run up to 6 minutes each (a JavaScript integration suite 202 s of
     # its 240 s limit), and a 1-vCPU medium slot shared with other jobs ran past them (runs 45668070356, 45711444202).
-    # Selected Docker backend suites need the guarded socket. heavy-ok alone does not provide it.
+    # The native Docker and Buildbarn cells need the admitted socket and Compose runner image; heavy-ok alone does not
+    # provide them, and generic dspot slots may lack Compose (run 46059177480 on 06f9).
     runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
     timeout-minutes: 30
+    # Native shards cover the complete qualified selection, with no concurrent runner demand.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       PANTS_PANTSD: 'false'
       # Restore only into this job's checkout, never over another slot's live LMDB.
@@ -249,7 +263,6 @@ jobs:
             3.11.18
             3.12
             3.13
-            3.14
       - name: Install the pinned standalone Python
         run: build-support/bin/dspot_ci_python.sh
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -266,7 +279,7 @@ jobs:
         with:
           # The cache action's version includes this absolute path: PEX venvs cannot move roots.
           path: ${{ env.XDG_CACHE_HOME }}/pants
-          key: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           restore-keys: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-
       # Pants runs one process per CPU it sees, and a runner's container sees the host's CPUs, not the
       # slot's quota: 32 test processes on a 4-vCPU slot ran past Pants' per-test limit.
@@ -278,22 +291,34 @@ jobs:
           echo "Pants' process parallelism: ${cpus}"
       # The patch and its direct dependents, within the qualified scope: the backends the company
       # enables (build-support/bin/dspot_qualification_scope.toml).
-      - name: Run only the patch and its direct dependent suites, within the qualified scope
+      - name: Select the patch and its direct dependents within the qualified scope
         env:
           BASE: ${{ needs.source.outputs.base }}
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}
-          # DSpot's Pants build does not use Docker environments; these tests need a Docker daemon our runners do not
-          # give PR jobs (the docker-socket guard refuses Pants' sandbox bind mounts). Each is named by its pytest node
-          # id, so the rest of its file still runs.
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          "$PY" build-support/bin/dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"
+      - name: Lint the qualified patch and its direct dependents once
+        if: matrix.shard == 0
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          TIMEFORMAT='lint elapsed=%R user=%U system=%S seconds'
+          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" lint
+      - name: Test the qualified patch and its direct dependents with native Pants sharding
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+          PANTS_TEST_SHARD: ${{ matrix.shard }}/8
+          # Keep the existing environment qualification policy, as in the nightly.
           PANTS_PYTEST_ARGS: >-
             ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          "$PY" build-support/bin/dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" lint test
-      # Publish useful inputs even when a test fails normally. A cancelled job may still have
-      # children using LMDB, so it must not take a snapshot. Never replace a test's exit status.
+          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test
       - name: Save the qualification's Pants caches
         if: ${{ !cancelled() && steps.qualification-cache.outcome == 'success' }}
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5

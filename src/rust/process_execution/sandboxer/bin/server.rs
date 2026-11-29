@@ -23,9 +23,13 @@ struct Opt {
     store_options: StoreCliOpt,
 }
 
-// The entry point for the sandboxer process.
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+// The entry point for the sandboxer process: one worker thread per CPU it may use.
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    sandboxer::runtime(workers)?.block_on(serve())
+}
+
+async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     // Add the PID to each log line, to make it clear when a sandboxer process has restarted.
     env_logger::builder()
         .format(|buf, record| {

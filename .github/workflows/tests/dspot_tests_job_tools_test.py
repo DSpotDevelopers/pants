@@ -26,10 +26,15 @@ def test_tests_job_installs_upstreams_jdk() -> None:
 
 
 def test_tests_job_runs_only_the_qualified_selection() -> None:
-    (run,) = [s["run"] for s in steps_of_the_tests_job() if "./pants" in s.get("run", "")]
+    steps = steps_of_the_tests_job()
     select = 'dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"'
-    assert select in run
-    assert './pants --spec-files="$RUNNER_TEMP/qualified.txt" lint test' in run
+    selection = next(i for i, s in enumerate(steps) if select in s.get("run", ""))
+    commands = [(i, s["run"]) for i, s in enumerate(steps) if "./pants" in s.get("run", "")]
+    assert len(commands) == 2, "lint once and test every native partition"
+    for i, run in commands:
+        assert selection < i
+        assert './pants --spec-files="$RUNNER_TEMP/qualified.txt"' in run
+        assert "--changed-since" not in run, "both consumers use the same qualified selection"
 
 
 def test_tests_job_installs_upstreams_test_interpreters() -> None:
@@ -74,8 +79,12 @@ def test_tests_job_restores_and_saves_its_pants_cache() -> None:
     save = next(
         i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/cache/save@")
     )
-    execute = next(i for i, s in enumerate(steps) if "./pants" in s.get("run", ""))
-    assert restore < execute < save
+    selection = next(
+        i for i, s in enumerate(steps) if "dspot_qualified_selection.py" in s.get("run", "")
+    )
+    execute = [i for i, s in enumerate(steps) if "./pants" in s.get("run", "")]
+    assert len(execute) == 2
+    assert restore < selection < execute[0] < execute[1] < save
     assert steps[restore]["with"]["path"] == "${{ env.XDG_CACHE_HOME }}/pants"
     assert steps[save]["with"]["path"] == steps[restore]["with"]["path"]
     assert (
@@ -101,3 +110,14 @@ def test_tests_job_uses_the_granted_cpu_budget_before_selection() -> None:
     assert budget < selection
     assert "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" in steps[budget]["run"]
     assert '>> "$GITHUB_ENV"' in steps[budget]["run"]
+
+
+def test_every_shard_can_publish_a_distinct_cache_generation() -> None:
+    job = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())["jobs"]["tests"]
+    restore = next(s for s in job["steps"] if s.get("id") == "qualification-cache")
+    key = restore["with"]["key"]
+    keys = {
+        key.replace("${{ matrix.shard }}", str(shard))
+        for shard in job["strategy"]["matrix"]["shard"]
+    }
+    assert len(keys) == 8, "an immutable cache key must not discard later shards' warmed inputs"
