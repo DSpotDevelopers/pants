@@ -257,7 +257,9 @@ impl Visitor for ImportCollector<'_> {
                 }
             }
         }
-        ChildBehavior::Ignore
+        // An ordinary call can contain module imports in its arguments or callbacks.
+        // Keep walking after collecting a direct import/require as well.
+        ChildBehavior::Visit
     }
 }
 
