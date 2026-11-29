@@ -137,5 +137,5 @@ def test_MUST_FIRE_it_tests_every_target_of_the_qualified_scope_not_a_change() -
     assert "--spec-files=" in script and " test" in script
     assert "--changed-since" not in script and "--changed-dependents" not in script
     deselect = _load(PR_RUN)["jobs"]["tests"]["steps"]
-    (theirs,) = [s for s in deselect if "./pants" in s.get("run", "")]
+    (theirs,) = [s for s in deselect if "PANTS_PYTEST_ARGS" in s.get("env", {})]
     assert step["env"]["PANTS_PYTEST_ARGS"] == theirs["env"]["PANTS_PYTEST_ARGS"]

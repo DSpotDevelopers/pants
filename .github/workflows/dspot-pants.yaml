@@ -205,6 +205,12 @@ jobs:
     # provide them, and generic dspot slots may lack Compose (run 46059177480 on 06f9).
     runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
     timeout-minutes: 30
+    # Native shards cover the complete qualified selection, with no concurrent runner demand.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     env:
       PANTS_PANTSD: 'false'
       HONEYCOMB_API_KEY: --DISABLED--
@@ -270,20 +276,34 @@ jobs:
           echo "Pants' process parallelism: ${cpus}"
       # The patch and its direct dependents, within the qualified scope: the backends the company
       # enables (build-support/bin/dspot_qualification_scope.toml).
-      - name: Run only the patch and its direct dependent suites, within the qualified scope
+      - name: Select the patch and its direct dependents within the qualified scope
         env:
           BASE: ${{ needs.source.outputs.base }}
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}
-          # DSpot's Pants build does not use Docker environments; these tests need a Docker daemon our runners do not
-          # give PR jobs (the docker-socket guard refuses Pants' sandbox bind mounts). Each is named by its pytest node
-          # id, so the rest of its file still runs.
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          "$PY" build-support/bin/dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"
+      - name: Lint the qualified patch and its direct dependents once
+        if: matrix.shard == 0
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          TIMEFORMAT='lint elapsed=%R user=%U system=%S seconds'
+          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" lint
+      - name: Test the qualified patch and its direct dependents with native Pants sharding
+        env:
+          BASE: ${{ needs.source.outputs.base }}
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+          PANTS_TEST_SHARD: ${{ matrix.shard }}/8
+          # Keep the existing environment qualification policy, as in the nightly.
           PANTS_PYTEST_ARGS: >-
             ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          "$PY" build-support/bin/dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" lint test
+          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test
       - name: Report test memory
         if: always()
         run: |

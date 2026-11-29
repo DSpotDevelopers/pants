@@ -26,10 +26,15 @@ def test_tests_job_installs_upstreams_jdk() -> None:
 
 
 def test_tests_job_runs_only_the_qualified_selection() -> None:
-    (run,) = [s["run"] for s in steps_of_the_tests_job() if "./pants" in s.get("run", "")]
+    steps = steps_of_the_tests_job()
     select = 'dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"'
-    assert select in run
-    assert './pants --spec-files="$RUNNER_TEMP/qualified.txt" lint test' in run
+    selection = next(i for i, s in enumerate(steps) if select in s.get("run", ""))
+    commands = [(i, s["run"]) for i, s in enumerate(steps) if "./pants" in s.get("run", "")]
+    assert len(commands) == 2, "lint once and test every native partition"
+    for i, run in commands:
+        assert selection < i
+        assert './pants --spec-files="$RUNNER_TEMP/qualified.txt"' in run
+        assert "--changed-since" not in run, "both consumers use the same qualified selection"
 
 
 def test_tests_job_installs_upstreams_test_interpreters() -> None:
