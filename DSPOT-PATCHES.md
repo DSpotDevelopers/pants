@@ -44,6 +44,7 @@ packages only; it no longer stages static file/resource data reached solely thro
 Subfolder TypeScript project roots use unnamed `package_json()` targets and stock resolve lookup.
 The repository-root case retains its discovered resolve and relative wrapper path: the stock empty-path
 lookup and leading-slash wrapper filename do not provide a working root-project path in this release.
+| 23 | Source-only ownership does not request BUILD-file addresses it cannot use. Each unused lookup otherwise retains a graph edge for every candidate on every owners request. BUILD-file matching, live/deleted source ownership and generated addresses retain their existing results. (`engine/internals/graph.py`, `graph_test.py`) | DSpot's own, TODO-794 | Drop it when the pinned upstream release avoids unused BUILD-address lookups for source-only ownership with the same live/deleted and BUILD-matching semantics. |
 
 ## Rules for this branch
 

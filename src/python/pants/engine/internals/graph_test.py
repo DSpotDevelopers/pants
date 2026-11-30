@@ -16,9 +16,10 @@ import pytest
 from pants.base.deprecated import warn_or_error
 from pants.base.specs import Specs
 from pants.base.specs_parser import SpecsParser
+from pants.build_graph.address import BuildFileAddress, BuildFileAddressRequest
 from pants.engine.addresses import Address, Addresses, AddressInput, UnparsedAddressInputs
-from pants.engine.environment import EnvironmentName
-from pants.engine.fs import CreateDigest, FileContent
+from pants.engine.environment import ChosenLocalEnvironmentName, EnvironmentName
+from pants.engine.fs import CreateDigest, FileContent, Paths
 from pants.engine.internals.build_files import resolve_address
 from pants.engine.internals.graph import (
     AmbiguousCodegenImplementationsException,
@@ -29,6 +30,7 @@ from pants.engine.internals.graph import (
     _DependencyMapping,
     _DependencyMappingRequest,
     _TargetParametrizations,
+    find_owners,
     hydrate_sources,
     warn_deprecated_field_type,
 )
@@ -76,9 +78,10 @@ from pants.engine.target import (
     TransitivelyExcludeDependenciesRequest,
     TransitiveTargets,
     TransitiveTargetsRequest,
+    UnexpandedTargets,
 )
 from pants.engine.unions import UnionMembership, UnionRule
-from pants.testutil.rule_runner import QueryRule, RuleRunner, engine_error
+from pants.testutil.rule_runner import QueryRule, RuleRunner, engine_error, run_rule_with_mocks
 from pants.util.docutil import bin_name
 from pants.util.ordered_set import FrozenOrderedSet
 
@@ -862,6 +865,50 @@ def assert_owners(
         ],
     )
     assert set(result) == expected
+
+
+@pytest.mark.parametrize("match_build_file", [False, True])
+@pytest.mark.parametrize("live", [False, True])
+def test_owners_only_requests_build_files_when_used(match_build_file: bool, live: bool) -> None:
+    """Unused BUILD lookups retain one graph edge per candidate for every owners request."""
+    target = MockTarget({"sources": ["file.txt"]}, Address("demo", target_name="source"))
+    build_file_target = MockTarget({"sources": []}, Address("demo", target_name="build-only"))
+    build_file_requests: list[Address] = []
+
+    def build_file(request: BuildFileAddressRequest) -> BuildFileAddress:
+        build_file_requests.append(request.address)
+        return BuildFileAddress(request.address, "demo/BUILD")
+
+    result = run_rule_with_mocks(
+        find_owners,
+        rule_args=[
+            OwnersRequest(
+                ("demo/file.txt", "demo/BUILD"),
+                match_if_owning_build_file_included_in_sources=match_build_file,
+            ),
+            ChosenLocalEnvironmentName(EnvironmentName(None)),
+        ],
+        mock_calls={
+            "pants.engine.intrinsics.path_globs_to_paths": lambda _: Paths(
+                ("demo/file.txt", "demo/BUILD") if live else (), ()
+            ),
+            "pants.engine.internals.graph.resolve_targets": lambda *_: Targets(
+                [target, build_file_target] if live else []
+            ),
+            "pants.engine.internals.graph.resolve_unexpanded_targets": lambda *_: UnexpandedTargets(
+                [] if live else [target, build_file_target]
+            ),
+            "pants.engine.internals.build_files.find_build_file": build_file,
+        },
+        show_warnings=False,
+    )
+
+    assert set(result) == (
+        {target.address, build_file_target.address} if match_build_file else {target.address}
+    )
+    assert build_file_requests == (
+        [target.address, build_file_target.address] if match_build_file else []
+    )
 
 
 def test_owners_source_file_does_not_exist(owners_rule_runner: RuleRunner) -> None:
