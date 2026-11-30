@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 from functools import partial
+from sys import getsizeof
 
 import pytest
 
 from pants.util.collections import (
     assert_single_element,
+    deep_getsizeof,
     ensure_list,
     ensure_str_list,
     partition_sequentially,
@@ -107,3 +109,31 @@ def test_partition_sequentially(size_target: int) -> None:
     for to_add in [item for i, item in enumerate(all_items) if i % 2 == 1]:
         updated_partitions = partitioned_buckets([to_add, *base_items])
         assert 1 <= len(base_partitions ^ updated_partitions) <= 4
+
+
+def test_deep_getsizeof_counts_shared_children_once() -> None:
+    payload = bytearray(1024 * 1024)
+    nested = [payload]
+    root = [payload, nested]
+    expected = sum(getsizeof(item) for item in (root, payload, nested))
+    visited: set[int] = set()
+    actual = deep_getsizeof(root, visited)
+    assert actual == expected
+    assert deep_getsizeof(nested, visited) == 0
+
+
+def test_deep_getsizeof_terminates_on_cycles() -> None:
+    root: list[object] = []
+    root.append(root)
+    assert deep_getsizeof(root, set()) == getsizeof(root)
+
+
+def test_deep_getsizeof_counts_instance_payload() -> None:
+    class Retained:
+        def __init__(self) -> None:
+            self.payload = bytearray(1024 * 1024)
+
+    root = Retained()
+    actual = deep_getsizeof(root, set())
+    expected = getsizeof(root) + getsizeof(root.payload)
+    assert actual >= expected
