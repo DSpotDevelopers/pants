@@ -3,7 +3,8 @@
 
 use std::future::Future;
 
-use futures::{StreamExt, TryStreamExt, stream};
+use futures::StreamExt;
+use futures::stream::FuturesUnordered;
 
 pub(super) async fn try_join_all_bounded<I, F, T, E>(futures: I, window: usize) -> Result<Vec<T>, E>
 where
@@ -12,11 +13,22 @@ where
 {
     // Pull the iterator lazily: a permit around an eagerly constructed future still
     // retains its cloned parameters and the entire suspended future in memory.
-    let mut results: Vec<_> = stream::iter(futures.into_iter().enumerate())
-        .map(|(index, future)| async move { future.await.map(|value| (index, value)) })
-        .buffer_unordered(window)
-        .try_collect()
-        .await?;
+    assert!(window > 0);
+    let mut requests = futures.into_iter().enumerate().fuse();
+    let mut pending = FuturesUnordered::new();
+    let mut results = Vec::new();
+    loop {
+        while pending.len() < window {
+            let Some((index, future)) = requests.next() else {
+                break;
+            };
+            pending.push(async move { (index, future.await) });
+        }
+        let Some((index, result)) = pending.next().await else {
+            break;
+        };
+        results.push((index, result?));
+    }
     results.sort_unstable_by_key(|(index, _)| *index);
     Ok(results.into_iter().map(|(_, value)| value).collect())
 }
@@ -28,9 +40,27 @@ mod tests {
 
     use futures::channel::oneshot;
     use futures::executor::block_on;
-    use futures::future::{self, FutureExt};
+    use futures::future::{self, BoxFuture, FutureExt};
 
     use super::try_join_all_bounded;
+
+    fn borrowed_request(value: &usize) -> BoxFuture<'_, Result<usize, ()>> {
+        async move { Ok(*value) }.boxed()
+    }
+
+    fn join_borrowed(values: &[usize]) -> BoxFuture<'_, Result<Vec<usize>, ()>> {
+        async move {
+            let requests = values.iter().map(borrowed_request);
+            try_join_all_bounded(requests, 2).await
+        }
+        .boxed()
+    }
+
+    #[test]
+    fn borrowed_send_requests_produce_a_send_join() {
+        let values = vec![1, 2, 3];
+        assert_eq!(block_on(join_borrowed(&values)), Ok(values));
+    }
 
     #[test]
     fn waiting_requests_are_not_constructed() {
