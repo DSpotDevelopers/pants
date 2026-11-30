@@ -111,6 +111,8 @@ def test_consumed_types(transitive_params_rule_runner: RuleRunner) -> None:
 
 @rule
 async def boolean_and_int(i: int, b: bool) -> A:
+    assert type(i) is int
+    assert type(b) is bool
     return A()
 
 
@@ -121,6 +123,34 @@ def test_strict_equals() -> None:
     # to the same value, triggering an error. Instead, the engine additionally includes the
     # type of a value in equality.
     assert A() == rule_runner.request(A, [1, True])
+
+
+@dataclass(frozen=True)
+class SharedPayload:
+    content: bytes
+
+
+@dataclass(frozen=True)
+class Consumer:
+    index: int
+
+
+@rule
+async def consume_shared_payload(payload: SharedPayload, consumer: Consumer) -> str:
+    return f"{len(payload.content)}:{consumer.index}"
+
+
+def test_interned_params_retain_one_equal_payload() -> None:
+    runner = RuleRunner(
+        rules=[consume_shared_payload, QueryRule(str, [SharedPayload, Consumer])],
+        inherent_environment=None,
+    )
+    for index in range(24):
+        payload = SharedPayload(bytes(bytearray(128 * 1024)))
+        assert runner.request(str, [payload, Consumer(index)]) == f"{128 * 1024}:{index}"
+    items, _ = runner.scheduler.live_items()
+    retained = {id(item) for item in items if isinstance(item, SharedPayload)}
+    assert len(retained) == 1
 
 
 # -----------------------------------------------------------------------------------------------
