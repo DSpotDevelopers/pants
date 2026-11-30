@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import partial
 from sys import getsizeof
 
@@ -128,12 +129,39 @@ def test_deep_getsizeof_terminates_on_cycles() -> None:
     assert deep_getsizeof(root, set()) == getsizeof(root)
 
 
-def test_deep_getsizeof_counts_instance_payload() -> None:
-    class Retained:
-        def __init__(self) -> None:
-            self.payload = bytearray(1024 * 1024)
+@dataclass(slots=True)
+class SmallAllocation:
+    payload: bytearray
 
-    root = Retained()
+
+@dataclass(slots=True)
+class BigAllocation:
+    payload: bytearray
+
+
+def test_deep_getsizeof_counts_instance_payload() -> None:
+    root = SmallAllocation(bytearray(1024 * 1024))
     actual = deep_getsizeof(root, set())
     expected = getsizeof(root) + getsizeof(root.payload)
-    assert actual >= expected
+    assert actual == expected
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_deep_getsizeof_keeps_each_types_own_data(reverse: bool) -> None:
+    items = [SmallAllocation(bytearray(64)), BigAllocation(bytearray(4096))]
+    if reverse:
+        items.reverse()
+    visited: set[int] = set()
+    for item in items:
+        actual = deep_getsizeof(item, visited)
+        expected = getsizeof(item) + getsizeof(item.payload)
+        assert actual == expected
+
+
+def test_deep_getsizeof_handles_deep_data() -> None:
+    root: list[object] = []
+    expected = getsizeof(root)
+    for _ in range(5000):
+        root = [root]
+        expected += getsizeof(root)
+    assert deep_getsizeof(root, set()) == expected
