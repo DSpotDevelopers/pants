@@ -22,6 +22,10 @@ use crate::externs::{self, GeneratorInput, GeneratorResponse};
 use crate::python::{Failure, Key, TypeId, Value, throw};
 use crate::tasks::{self, Rule};
 
+mod bounded;
+
+use bounded::try_join_all_bounded;
+
 #[derive(DeepSizeOf, Derivative, Clone)]
 #[derivative(Eq, PartialEq, Hash)]
 pub struct Task {
@@ -152,9 +156,9 @@ impl Task {
         entry: Intern<rule_graph::Entry<Rule>>,
         items: Vec<externs::AllItem>,
     ) -> NodeResult<Vec<Value>> {
-        // NB: Use a semaphore rather than all at once: every eagerly requested item pins the futures
-        // of its entire in-flight subgraph in memory until it completes.
-        // The semaphore must be scoped to this call: a shared pool would deadlock when the
+        // Bound construction as well as polling: suspended futures and their cloned Params
+        // otherwise remain allocated for every item, even while waiting for a permit.
+        // The window must be scoped to this call: a shared pool would deadlock when the
         // items of nested `concurrently(..)` groups held permits while waiting for their children to acquire.
         // TODO: The window and its multipliers are ad hoc, and per-call scoping admits up to
         // window^depth items when nested. A dependency-aware semaphore with permit inheritance
@@ -166,19 +170,11 @@ impl Task {
                 context.core.remote_parallelism.unwrap_or(0) * 2,
             ),
         );
-        let semaphore = Arc::new(tokio::sync::Semaphore::new(window));
         let futures = items.into_iter().map(|item| {
-            let semaphore = semaphore.clone();
             let params = params.clone();
-            async move {
-                let _permit = semaphore
-                    .acquire()
-                    .await
-                    .expect("The semaphore is never closed.");
-                Self::gen_all_item(context, params, entry, item).await
-            }
+            Self::gen_all_item(context, params, entry, item)
         });
-        future::try_join_all(futures).await
+        try_join_all_bounded(futures, window).await
     }
 
     ///
