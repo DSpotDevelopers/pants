@@ -242,9 +242,9 @@ impl<N: Node> Entry<N> {
     /// the EntryId of an Entry until after it is stored in the Graph, and we need the EntryId
     /// in order to run the Entry.
     ///
-    pub(crate) fn new(node: N) -> Entry<N> {
+    pub(crate) fn new(node: Arc<N>) -> Entry<N> {
         Entry {
-            node: Arc::new(node),
+            node,
             state: Arc::new(Mutex::new(EntryState::initial())),
         }
     }
