@@ -38,7 +38,7 @@ def deep_getsizeof(o: Any, ids: set[int]) -> int:
     r = getsizeof(o)
     ids.add(id(o))
 
-    return r + sum(d(x, ids) for x in gc.get_referents())
+    return r + sum(d(x, ids) for x in gc.get_referents(o))
 
 
 _T = TypeVar("_T")
