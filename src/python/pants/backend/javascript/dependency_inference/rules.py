@@ -10,7 +10,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from pants.backend.javascript import package_json
+from pants.backend.javascript import nodejs_project, package_json
+from pants.backend.javascript.nodejs_project import AllNodeJSProjects
 from pants.backend.javascript.package_json import (
     FirstPartyNodePackageTargets,
     NodePackageDependenciesField,
@@ -135,11 +136,22 @@ class RequestNodePackagesCandidateMap:
 
 @rule
 async def map_candidate_node_packages(
-    req: RequestNodePackagesCandidateMap, first_party: FirstPartyNodePackageTargets
+    req: RequestNodePackagesCandidateMap,
+    first_party: FirstPartyNodePackageTargets,
+    all_projects: AllNodeJSProjects,
 ) -> NodePackageCandidateMap:
     owning_pkg = await find_owning_package(OwningNodePackageRequest(req.address))
+    # A first-party package name resolves inside the importer's own Node project first: a package of the same
+    # name in another project (another workspace root) never replaces the importer's own. A name only another
+    # project provides still resolves as before. Later entries win in the map, so the own project's come last.
+    own_roots: frozenset[str] = frozenset()
+    if owning_pkg.target is not None:
+        project = all_projects.project_for_directory(owning_pkg.target.address.spec_path)
+        own_roots = frozenset(workspace.root_dir for workspace in project.workspaces)
+    own = [tgt for tgt in first_party if tgt.address.spec_path in own_roots]
+    others = [tgt for tgt in first_party if tgt.address.spec_path not in own_roots]
     candidate_tgts = itertools.chain(
-        first_party, owning_pkg.third_party if owning_pkg != OwningNodePackage.no_owner() else ()
+        others, own, owning_pkg.third_party if owning_pkg != OwningNodePackage.no_owner() else ()
     )
     return NodePackageCandidateMap(
         (tgt[NodePackageNameField].value, tgt.address) for tgt in candidate_tgts
@@ -418,6 +430,7 @@ async def infer_js_source_dependencies(
 def rules() -> Iterable[Rule | UnionRule]:
     return [
         *collect_rules(),
+        *nodejs_project.rules(),
         *package_json.rules(),
         *tsconfig.rules(),
         UnionRule(InferDependenciesRequest, InferNodePackageDependenciesRequest),
