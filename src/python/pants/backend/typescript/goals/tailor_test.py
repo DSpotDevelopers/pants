@@ -9,16 +9,20 @@ import pytest
 from pants.backend.tsx.goals import tailor as tsx_tailor
 from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
 from pants.backend.typescript.goals import tailor
-from pants.backend.typescript.goals.tailor import PutativeTypeScriptTargetsRequest
+from pants.backend.typescript.goals.tailor import (
+    AllTypeScriptOwnedSources,
+    PutativeTypeScriptTargetsRequest,
+)
 from pants.backend.typescript.target_types import (
     TypeScriptSourcesGeneratorTarget,
     TypeScriptTestsGeneratorTarget,
 )
 from pants.core.goals.tailor import (
-    AllOwnedSources,
     PutativeTarget,
     PutativeTargets,
     TailorGoal,
+)
+from pants.core.goals.tailor import (
     rules as core_tailor_rules,
 )
 from pants.core.target_types import FilesGeneratorTarget, ResourcesGeneratorTarget
@@ -79,7 +83,9 @@ def rule_runner() -> RuleRunner:
     return RuleRunner(
         rules=[
             *tailor.rules(),
-            QueryRule(PutativeTargets, (PutativeTypeScriptTargetsRequest, AllOwnedSources)),
+            QueryRule(
+                PutativeTargets, (PutativeTypeScriptTargetsRequest, AllTypeScriptOwnedSources)
+            ),
         ],
         target_types=[TypeScriptSourcesGeneratorTarget],
     )
@@ -146,7 +152,7 @@ def test_find_putative_ts_targets(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/unowned")),
-            AllOwnedSources(["src/owned/OwnedFile.ts"]),
+            AllTypeScriptOwnedSources(["src/owned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(
@@ -189,7 +195,9 @@ def test_find_putative_ts_targets_partially_owned(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/partially_unowned")),
-            AllOwnedSources(["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]),
+            AllTypeScriptOwnedSources(
+                ["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]
+            ),
         ],
     )
     expected_targets = PutativeTargets(

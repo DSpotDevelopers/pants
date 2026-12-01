@@ -13,8 +13,8 @@ from pants.backend.tsx.target_types import (
     TSXTestsGeneratorSourcesField,
     TSXTestsGeneratorTarget,
 )
+from pants.backend.typescript.goals import tailor as typescript_tailor
 from pants.core.goals.tailor import (
-    AllOwnedSources,
     PutativeTarget,
     PutativeTargets,
     PutativeTargetsRequest,
@@ -34,7 +34,8 @@ class PutativeTSXTargetsRequest(PutativeTargetsRequest):
 
 @rule(level=LogLevel.DEBUG, desc="Determine candidate TSX targets to create")
 async def find_putative_tsx_targets(
-    req: PutativeTSXTargetsRequest, all_owned_sources: AllOwnedSources
+    req: PutativeTSXTargetsRequest,
+    all_owned_sources: typescript_tailor.AllTypeScriptOwnedSources,
 ) -> PutativeTargets:
     unowned_jsx_files = await get_unowned_files_for_globs(
         req, all_owned_sources, (f"*{ext}" for ext in TSX_FILE_EXTENSIONS)
@@ -58,5 +59,6 @@ async def find_putative_tsx_targets(
 def rules() -> Iterable[Rule | UnionRule]:
     return (
         *collect_rules(),
+        typescript_tailor.determine_all_typescript_owned_sources,
         UnionRule(PutativeTargetsRequest, PutativeTSXTargetsRequest),
     )
