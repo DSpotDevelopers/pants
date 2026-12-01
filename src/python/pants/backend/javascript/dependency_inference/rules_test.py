@@ -917,6 +917,46 @@ def test_infers_first_party_package_json_field_js_source_dependency(
     assert set(addresses) == {Address("src/js/b", generated_name="spam")}
 
 
+@pytest.mark.parametrize("workspace", ["npm", "pnpm"])
+def test_a_first_party_package_import_resolves_inside_the_importing_project(
+    rule_runner: RuleRunner, workspace: str
+) -> None:
+    # Two independent Node projects (each its own workspace root: package.json "workspaces", or a
+    # pnpm project's pnpm-workspace.yaml) both hold a package named "@example/shared": each
+    # project's import of it is its own, whatever the other project holds.
+    files = {}
+    for project in ("one", "two"):
+        root = (
+            given_package_with_workspaces(f"{project}-root", "0.0.1", "shared", "lib")
+            if workspace == "npm"
+            else given_package(f"{project}-root", "0.0.1", packageManager="pnpm@9.15.4")
+        )
+        if workspace == "pnpm":
+            files[f"{project}/pnpm-workspace.yaml"] = "packages:\n  - shared\n  - lib\n"
+        files.update(
+            {
+                f"{project}/BUILD": "package_json()",
+                f"{project}/package.json": root,
+                f"{project}/shared/BUILD": "package_json()",
+                f"{project}/shared/package.json": given_package("@example/shared", "0.0.1"),
+                f"{project}/shared/index.js": f"export const project = '{project}';",
+                f"{project}/lib/BUILD": "package_json()",
+                f"{project}/lib/package.json": given_package(f"@example/lib-{project}", "0.0.1"),
+                f"{project}/lib/src/BUILD": "javascript_sources()",
+                f"{project}/lib/src/index.js": 'import { project } from "@example/shared";',
+            }
+        )
+    rule_runner.write_files(files)
+
+    for project in ("one", "two"):
+        tgt = rule_runner.get_target(Address(f"{project}/lib/src", relative_file_path="index.js"))
+        addresses = rule_runner.request(
+            InferredDependencies,
+            [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(tgt))],
+        ).include
+        assert set(addresses) == {Address(f"{project}/shared", generated_name="__example/shared")}
+
+
 def test_infers_first_party_package_json_field_js_source_dependency_with_import_subpaths(
     rule_runner: RuleRunner,
 ) -> None:
