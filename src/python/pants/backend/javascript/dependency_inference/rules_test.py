@@ -960,6 +960,39 @@ def test_first_party_imports_stay_in_the_owning_project(
         assert set(inferred) == {Address(f"{root}/shared", generated_name="__example/shared")}
 
 
+def test_an_undeclared_package_manager_never_resolves_across_projects(
+    rule_runner: RuleRunner,
+) -> None:
+    # A pnpm workspace file is read only when the project declares pnpm. Without
+    # that declaration, each package is its own project: refuse the import rather
+    # than silently borrowing another consumer's same-named library package.
+    rule_runner.set_options(["--nodejs-infer-unowned-dependency-behavior=error"])
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}"
+        rule_runner.write_files(
+            {
+                f"{root}/BUILD": "package_json()",
+                f"{root}/package.json": given_package(consumer, "1.0.0"),
+                f"{root}/pnpm-workspace.yaml": "packages:\n  - libraries/*\n",
+                f"{root}/libraries/client/BUILD": "package_json()",
+                f"{root}/libraries/client/package.json": given_package("@example/client", "1.0.0"),
+                f"{root}/libraries/client/src/BUILD": "javascript_sources()",
+                f"{root}/libraries/client/src/index.js": 'import shared from "@example/shared";\n',
+                f"{root}/libraries/shared/BUILD": "package_json()",
+                f"{root}/libraries/shared/package.json": given_package("@example/shared", "1.0.0"),
+            }
+        )
+    for consumer in ("one", "two"):
+        source = rule_runner.get_target(
+            Address(f"packages/{consumer}/libraries/client/src", relative_file_path="index.js")
+        )
+        with engine_error(UnownedDependencyError, contains="@example/shared"):
+            rule_runner.request(
+                InferredDependencies,
+                [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+            )
+
+
 @pytest.mark.parametrize("has_package", [False, True])
 def test_imports_cannot_reach_an_unrelated_nested_package(
     rule_runner: RuleRunner, has_package: bool
