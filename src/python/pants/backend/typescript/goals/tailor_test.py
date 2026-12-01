@@ -2,18 +2,80 @@
 # Licensed under the Apache License, Version 2.0 (see LICENSE).
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
+from pants.backend.tsx.goals import tailor as tsx_tailor
+from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
 from pants.backend.typescript.goals import tailor
-from pants.backend.typescript.goals.tailor import PutativeTypeScriptTargetsRequest
+from pants.backend.typescript.goals.tailor import (
+    AllTypeScriptOwnedSources,
+    PutativeTypeScriptTargetsRequest,
+)
 from pants.backend.typescript.target_types import (
     TypeScriptSourcesGeneratorTarget,
     TypeScriptTestsGeneratorTarget,
 )
-from pants.core.goals.tailor import AllOwnedSources, PutativeTarget, PutativeTargets
+from pants.core.goals.tailor import (
+    PutativeTarget,
+    PutativeTargets,
+    TailorGoal,
+)
+from pants.core.goals.tailor import (
+    rules as core_tailor_rules,
+)
+from pants.core.target_types import FilesGeneratorTarget, ResourcesGeneratorTarget
+from pants.core.util_rules import source_files
 from pants.core.util_rules.source_files import ClassifiedSources
+from pants.engine.internals.build_files import extract_build_file_options
 from pants.engine.rules import QueryRule
 from pants.testutil.rule_runner import RuleRunner
+
+
+@pytest.mark.parametrize("asset_type", ["files", "resources"])
+@pytest.mark.parametrize("extension", ["ts", "tsx"])
+def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extension: str) -> None:
+    runner = RuleRunner(
+        rules=[
+            *core_tailor_rules(),
+            *source_files.rules(),
+            *tailor.rules(),
+            *tsx_tailor.rules(),
+            extract_build_file_options,
+        ],
+        target_types=[
+            FilesGeneratorTarget,
+            ResourcesGeneratorTarget,
+            TypeScriptSourcesGeneratorTarget,
+            TypeScriptTestsGeneratorTarget,
+            TSXSourcesGeneratorTarget,
+            TSXTestsGeneratorTarget,
+        ],
+    )
+    sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
+    tests_type = "typescript_tests" if extension == "ts" else "tsx_tests"
+    audit = f'{asset_type}(name="audit", sources=["**/*.{extension}"])\n'
+    runner.write_files(
+        {
+            "src/BUILD": audit,
+            "src/existing/BUILD": f"{sources_type}()\n{tests_type}(name='tests')\n",
+            f"src/existing/owned.{extension}": "",
+            f"src/existing/owned.test.{extension}": "",
+            f"src/new/source.{extension}": "",
+            f"src/new/broken.test.{extension}": 'import {\nimport { missing } from "./source";\n',
+        }
+    )
+    before = Path(runner.build_root, "src/existing/BUILD").read_text()
+    result = runner.run_goal_rule(TailorGoal, args=["::"])
+    assert result.exit_code == 0
+    generated = Path(runner.build_root, "src/new/BUILD")
+    assert generated.is_file(), "The audit resource is not a compiler or test owner"
+    assert sources_type + "(" in generated.read_text()
+    assert tests_type + "(" in generated.read_text()
+    assert Path(runner.build_root, "src/BUILD").read_text() == audit
+    assert Path(runner.build_root, "src/existing/BUILD").read_text() == before
+    assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
 
 
 @pytest.fixture
@@ -21,7 +83,9 @@ def rule_runner() -> RuleRunner:
     return RuleRunner(
         rules=[
             *tailor.rules(),
-            QueryRule(PutativeTargets, (PutativeTypeScriptTargetsRequest, AllOwnedSources)),
+            QueryRule(
+                PutativeTargets, (PutativeTypeScriptTargetsRequest, AllTypeScriptOwnedSources)
+            ),
         ],
         target_types=[TypeScriptSourcesGeneratorTarget],
     )
@@ -88,7 +152,7 @@ def test_find_putative_ts_targets(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/unowned")),
-            AllOwnedSources(["src/owned/OwnedFile.ts"]),
+            AllTypeScriptOwnedSources(["src/owned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(
@@ -131,7 +195,9 @@ def test_find_putative_ts_targets_partially_owned(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/partially_unowned")),
-            AllOwnedSources(["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]),
+            AllTypeScriptOwnedSources(
+                ["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]
+            ),
         ],
     )
     expected_targets = PutativeTargets(
