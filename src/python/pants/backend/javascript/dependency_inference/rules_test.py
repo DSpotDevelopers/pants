@@ -917,6 +917,45 @@ def test_infers_first_party_package_json_field_js_source_dependency(
     assert set(addresses) == {Address("src/js/b", generated_name="spam")}
 
 
+@pytest.mark.parametrize("workspace_kind", ["npm", "pnpm"])
+def test_first_party_imports_stay_in_the_owning_project(
+    rule_runner: RuleRunner, workspace_kind: str
+) -> None:
+    # Independent consumers can pin different copies of the same named library. A
+    # repository-wide name map silently selects one consumer's copy for both.
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}"
+        files = {
+            f"{root}/BUILD": "package_json()",
+            f"{root}/package.json": given_package(
+                consumer,
+                "1.0.0",
+                packageManager=f"{workspace_kind}@{'10.2.4' if workspace_kind == 'npm' else '9.5.0'}",
+                **({"workspaces": ["libraries/*"]} if workspace_kind == "npm" else {}),
+            ),
+            f"{root}/libraries/client/BUILD": "package_json()",
+            f"{root}/libraries/client/package.json": given_package(
+                "@example/client", "1.0.0", dependencies={"@example/shared": "workspace:*"}
+            ),
+            f"{root}/libraries/client/src/BUILD": "javascript_sources()",
+            f"{root}/libraries/client/src/index.js": 'import shared from "@example/shared";\n',
+            f"{root}/libraries/shared/BUILD": "package_json()",
+            f"{root}/libraries/shared/package.json": given_package("@example/shared", "1.0.0"),
+        }
+        if workspace_kind == "pnpm":
+            files[f"{root}/pnpm-workspace.yaml"] = "packages:\n  - libraries/*\n"
+        rule_runner.write_files(files)
+
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}/libraries"
+        source = rule_runner.get_target(Address(f"{root}/client/src", relative_file_path="index.js"))
+        inferred = rule_runner.request(
+            InferredDependencies,
+            [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+        ).include
+        assert set(inferred) == {Address(f"{root}/shared", generated_name="__example/shared")}
+
+
 def test_infers_first_party_package_json_field_js_source_dependency_with_import_subpaths(
     rule_runner: RuleRunner,
 ) -> None:
