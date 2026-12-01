@@ -893,6 +893,8 @@ def test_infers_first_party_package_json_field_js_source_dependency(
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package("ham", "0.0.1"),
             "src/js/a/lib/BUILD": "javascript_sources()",
@@ -948,7 +950,9 @@ def test_first_party_imports_stay_in_the_owning_project(
 
     for consumer in ("one", "two"):
         root = f"packages/{consumer}/libraries"
-        source = rule_runner.get_target(Address(f"{root}/client/src", relative_file_path="index.js"))
+        source = rule_runner.get_target(
+            Address(f"{root}/client/src", relative_file_path="index.js")
+        )
         inferred = rule_runner.request(
             InferredDependencies,
             [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
@@ -956,11 +960,38 @@ def test_first_party_imports_stay_in_the_owning_project(
         assert set(inferred) == {Address(f"{root}/shared", generated_name="__example/shared")}
 
 
+@pytest.mark.parametrize("has_package", [False, True])
+def test_imports_cannot_reach_an_unrelated_nested_package(
+    rule_runner: RuleRunner, has_package: bool
+) -> None:
+    rule_runner.set_options(["--nodejs-infer-unowned-dependency-behavior=error"])
+    rule_runner.write_files(
+        {
+            "app/src/BUILD": "javascript_sources()",
+            "app/src/index.js": 'import spam from "spam";\n',
+            "app/unrelated/BUILD": "package_json()",
+            "app/unrelated/package.json": given_package("spam", "1.0.0"),
+        }
+    )
+    if has_package:
+        rule_runner.write_files(
+            {"app/BUILD": "package_json()", "app/package.json": given_package("app", "1.0.0")}
+        )
+    source = rule_runner.get_target(Address("app/src", relative_file_path="index.js"))
+    with engine_error(UnownedDependencyError, contains="spam"):
+        rule_runner.request(
+            InferredDependencies,
+            [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+        )
+
+
 def test_infers_first_party_package_json_field_js_source_dependency_with_import_subpaths(
     rule_runner: RuleRunner,
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package("ham", "0.0.1", imports={"#spam": "spam"}),
             "src/js/a/lib/BUILD": "javascript_sources()",
@@ -990,6 +1021,8 @@ def test_infers_first_party_package_json_field_js_source_dependency_with_starred
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package(
                 "ham", "0.0.1", imports={"#spam/*.js": "spam/lib/*.js"}
@@ -1029,6 +1062,10 @@ def get_inferred_stylesheet_dependencies(rule_runner: RuleRunner, address: Addre
 def given_design_package_and_app(rule_runner: RuleRunner, app_css: str) -> None:
     rule_runner.write_files(
         {
+            "BUILD": "package_json()",
+            "package.json": given_package_with_workspaces(
+                "project", "0.0.1", "packages/*", "apps/*"
+            ),
             "packages/design/BUILD": "package_json()\nfiles(name='data', sources=['*.css'])",
             "packages/design/package.json": given_package(
                 "@flowsev/design", "0.0.1", exports={".": "./index.css"}
