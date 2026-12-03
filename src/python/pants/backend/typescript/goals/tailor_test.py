@@ -35,7 +35,7 @@ from pants.testutil.rule_runner import RuleRunner
 
 @pytest.mark.parametrize("asset_type", ["files", "resources"])
 @pytest.mark.parametrize("extension", ["ts", "tsx"])
-def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extension: str) -> None:
+def test_asset_owners_keep_data_out_of_typescript_tailor(asset_type: str, extension: str) -> None:
     runner = RuleRunner(
         rules=[
             *core_tailor_rules(),
@@ -62,19 +62,67 @@ def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extens
             "src/existing/BUILD": f"{sources_type}()\n{tests_type}(name='tests')\n",
             f"src/existing/owned.{extension}": "",
             f"src/existing/owned.test.{extension}": "",
-            f"src/new/source.{extension}": "",
-            f"src/new/broken.test.{extension}": 'import {\nimport { missing } from "./source";\n',
+            f"src/data/input.{extension}": "",
+            f"unowned/source.{extension}": "",
+            f"unowned/broken.test.{extension}": 'import {\nimport { missing } from "./source";\n',
         }
     )
     before = Path(runner.build_root, "src/existing/BUILD").read_text()
     result = runner.run_goal_rule(TailorGoal, args=["::"])
     assert result.exit_code == 0
-    generated = Path(runner.build_root, "src/new/BUILD")
-    assert generated.is_file(), "The audit resource is not a compiler or test owner"
+    assert not Path(runner.build_root, "src/data/BUILD").exists()
+    generated = Path(runner.build_root, "unowned/BUILD")
+    assert generated.is_file(), "Unowned TypeScript must still get compiler and test owners"
     assert sources_type + "(" in generated.read_text()
     assert tests_type + "(" in generated.read_text()
     assert Path(runner.build_root, "src/BUILD").read_text() == audit
     assert Path(runner.build_root, "src/existing/BUILD").read_text() == before
+    assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
+
+
+@pytest.mark.parametrize("asset_type", ["files", "resources"])
+def test_data_patterns_do_not_gain_compiler_owners(asset_type: str) -> None:
+    runner = RuleRunner(
+        rules=[
+            *core_tailor_rules(),
+            *source_files.rules(),
+            *tailor.rules(),
+            extract_build_file_options,
+        ],
+        target_types=[
+            FilesGeneratorTarget,
+            ResourcesGeneratorTarget,
+            TypeScriptSourcesGeneratorTarget,
+            TypeScriptTestsGeneratorTarget,
+        ],
+    )
+    runner.write_files(
+        {
+            "ci/BUILD": f'{asset_type}(sources=["vitest.*.ts"])',
+            "ci/vitest.runtime.config.ts": 'import config from "./engine-only.config";',
+            "ci/vitest.corpus.config.ts": 'import config from "./engine-only.config";',
+            "ci/ordinary.ts": "",
+            "packages/BUILD": f'{asset_type}(sources=["*/app/index.ts", "*/plugin/index.ts"])',
+            "packages/example/app/index.ts": 'export * from "@library/app";',
+            "packages/example/plugin/index.ts": 'export * from "@library/plugin";',
+        }
+    )
+    before = {
+        path.relative_to(runner.build_root): path.read_text()
+        for path in Path(runner.build_root).rglob("BUILD")
+    }
+    result = runner.run_goal_rule(TailorGoal, args=["::"])
+    assert result.exit_code == 0
+    after = {
+        path.relative_to(runner.build_root): path.read_text()
+        for path in Path(runner.build_root).rglob("BUILD")
+    }
+    assert after.keys() == before.keys(), "Data-only packages must not acquire BUILD files"
+    assert after[Path("packages/BUILD")] == before[Path("packages/BUILD")]
+    assert "typescript_sources(" in after[Path("ci/BUILD")]
+    assert "ordinary.ts" in after[Path("ci/BUILD")]
+    assert "vitest.runtime.config.ts" not in after[Path("ci/BUILD")]
+    assert "vitest.corpus.config.ts" not in after[Path("ci/BUILD")]
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
 
 
