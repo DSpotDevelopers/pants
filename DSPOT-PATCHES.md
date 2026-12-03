@@ -8,9 +8,10 @@ Version: `2.33.2+dspot.24`. A repository pins it like any Pants version: `pants_
 `pants.toml`. The stock scie-pants launcher fetches it through `PANTS_BOOTSTRAP_URLS`, set in the repository's
 committed `.pants.bootstrap`. There's no wrapper script.
 
-Patch 26 (#80) is removed by TODO-2794: TypeScript and TSX Tailor use upstream
-source ownership again. Explicit file/resource inputs stay data, including globbed
-inputs; unowned TypeScript source and test files still receive compiler targets.
+Patch 26 (#80, narrowed by #83) is removed by TODO-2794: TypeScript and TSX Tailor
+use upstream source ownership again. Explicit file/resource inputs stay data,
+including globbed inputs, whether a pattern names a file or reaches it through
+`**`; unowned TypeScript source and test files still receive compiler targets.
 The full-goal controls cover both behaviours and an unchanged second pass.
 
 | # | Patch (commits on this branch) | Review / upstream status | Exit |
