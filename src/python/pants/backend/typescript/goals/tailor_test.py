@@ -93,7 +93,9 @@ def test_data_owners_that_name_typescript_files_keep_them_as_data(
     # named: it still gets its compiler owner.
     runner = _tailor_runner()
     sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
-    inputs = f'{asset_type}(name="inputs", sources=["runner.*.{extension}", "*/index.{extension}"])\n'
+    inputs = (
+        f'{asset_type}(name="inputs", sources=["runner.*.{extension}", "*/index.{extension}"])\n'
+    )
     audit = f'{asset_type}(name="audit", sources=["**/*.{extension}"])\n'
     runner.write_files(
         {
@@ -109,11 +111,17 @@ def test_data_owners_that_name_typescript_files_keep_them_as_data(
     assert result.exit_code == 0
     named = Path(runner.build_root, "src/BUILD").read_text()
     assert named.startswith(inputs)
-    assert f'"compiled.{extension}"' in named, "a file the data owner does not name still gets compiled"
+    assert f'"compiled.{extension}"' in named, (
+        "a file the data owner does not name still gets compiled"
+    )
     assert f'"runner.config.{extension}"' not in named, "a file named by a data owner stays data"
-    assert not Path(runner.build_root, "src/app/BUILD").exists(), "a file named by a data owner stays data"
+    assert not Path(runner.build_root, "src/app/BUILD").exists(), (
+        "a file named by a data owner stays data"
+    )
     audited = Path(runner.build_root, "tree/deep/BUILD")
-    assert audited.is_file() and sources_type + "(" in audited.read_text(), "`**` owns, it does not name"
+    assert audited.is_file() and sources_type + "(" in audited.read_text(), (
+        "`**` owns, it does not name"
+    )
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
 
 
