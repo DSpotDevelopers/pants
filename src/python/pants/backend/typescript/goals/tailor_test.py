@@ -9,15 +9,14 @@ import pytest
 from pants.backend.tsx.goals import tailor as tsx_tailor
 from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
 from pants.backend.typescript.goals import tailor
-from pants.backend.typescript.goals.tailor import (
-    AllTypeScriptOwnedSources,
-    PutativeTypeScriptTargetsRequest,
-)
+from pants.backend.typescript.goals.tailor import PutativeTypeScriptTargetsRequest
 from pants.backend.typescript.target_types import (
+    TypeScriptSourceField,
     TypeScriptSourcesGeneratorTarget,
     TypeScriptTestsGeneratorTarget,
 )
 from pants.core.goals.tailor import (
+    AllOwnedSources,
     PutativeTarget,
     PutativeTargets,
     TailorGoal,
@@ -30,6 +29,7 @@ from pants.core.util_rules import source_files
 from pants.core.util_rules.source_files import ClassifiedSources
 from pants.engine.internals.build_files import extract_build_file_options
 from pants.engine.rules import QueryRule
+from pants.engine.target import AllTargets
 from pants.testutil.rule_runner import RuleRunner
 
 
@@ -88,6 +88,7 @@ def test_data_patterns_do_not_gain_compiler_owners(asset_type: str) -> None:
             *source_files.rules(),
             *tailor.rules(),
             extract_build_file_options,
+            QueryRule(AllTargets, ()),
         ],
         target_types=[
             FilesGeneratorTarget,
@@ -121,9 +122,14 @@ def test_data_patterns_do_not_gain_compiler_owners(asset_type: str) -> None:
     assert after[Path("packages/BUILD")] == before[Path("packages/BUILD")]
     assert "typescript_sources(" in after[Path("ci/BUILD")]
     assert "ordinary.ts" in after[Path("ci/BUILD")]
-    assert "vitest.runtime.config.ts" not in after[Path("ci/BUILD")]
-    assert "vitest.corpus.config.ts" not in after[Path("ci/BUILD")]
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
+
+    compiler_sources = {
+        target[TypeScriptSourceField].file_path
+        for target in runner.request(AllTargets, [])
+        if target.has_field(TypeScriptSourceField)
+    }
+    assert compiler_sources == {"ci/ordinary.ts"}
 
 
 @pytest.fixture
@@ -131,9 +137,7 @@ def rule_runner() -> RuleRunner:
     return RuleRunner(
         rules=[
             *tailor.rules(),
-            QueryRule(
-                PutativeTargets, (PutativeTypeScriptTargetsRequest, AllTypeScriptOwnedSources)
-            ),
+            QueryRule(PutativeTargets, (PutativeTypeScriptTargetsRequest, AllOwnedSources)),
         ],
         target_types=[TypeScriptSourcesGeneratorTarget],
     )
@@ -200,7 +204,7 @@ def test_find_putative_ts_targets(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/unowned")),
-            AllTypeScriptOwnedSources(["src/owned/OwnedFile.ts"]),
+            AllOwnedSources(["src/owned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(
@@ -243,9 +247,7 @@ def test_find_putative_ts_targets_partially_owned(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/partially_unowned")),
-            AllTypeScriptOwnedSources(
-                ["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]
-            ),
+            AllOwnedSources(["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(

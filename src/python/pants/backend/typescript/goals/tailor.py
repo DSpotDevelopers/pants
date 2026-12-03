@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 from pants.backend.typescript.target_types import (
     TS_FILE_EXTENSIONS,
-    TypeScriptSourceField,
     TypeScriptSourcesGeneratorTarget,
     TypeScriptTestsGeneratorSourcesField,
     TypeScriptTestsGeneratorTarget,
@@ -20,7 +19,6 @@ from pants.core.goals.tailor import (
 from pants.core.util_rules.ownership import get_unowned_files_for_globs
 from pants.core.util_rules.source_files import classify_files_for_sources_and_tests
 from pants.engine.rules import Rule, collect_rules, rule
-from pants.engine.target import AllTargets
 from pants.engine.unions import UnionRule
 from pants.util.dirutil import group_by_dir
 from pants.util.logging import LogLevel
@@ -34,24 +32,9 @@ class PutativeTypeScriptTargetsRequest(PutativeTargetsRequest):
 _LOG_DESCRIPTION_TEMPLATE = "Determine candidate {} to create"
 
 
-class AllTypeScriptOwnedSources(AllOwnedSources):
-    """Files with a compiler owner; generic file/resource ownership does not check TypeScript."""
-
-
-@rule(level=LogLevel.DEBUG, desc="Determine files already owned by TypeScript targets")
-async def determine_all_typescript_owned_sources(
-    all_targets: AllTargets,
-) -> AllTypeScriptOwnedSources:
-    return AllTypeScriptOwnedSources(
-        target[TypeScriptSourceField].file_path
-        for target in all_targets
-        if target.has_field(TypeScriptSourceField)
-    )
-
-
 @rule(level=LogLevel.DEBUG, desc=_LOG_DESCRIPTION_TEMPLATE.format("TypeScript targets"))
 async def find_putative_ts_targets(
-    req: PutativeTypeScriptTargetsRequest, all_owned_sources: AllTypeScriptOwnedSources
+    req: PutativeTypeScriptTargetsRequest, all_owned_sources: AllOwnedSources
 ) -> PutativeTargets:
     unowned_ts_files = await get_unowned_files_for_globs(
         req, all_owned_sources, (f"*{ext}" for ext in TS_FILE_EXTENSIONS)
