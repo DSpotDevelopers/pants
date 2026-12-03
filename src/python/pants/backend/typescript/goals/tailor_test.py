@@ -33,10 +33,8 @@ from pants.engine.rules import QueryRule
 from pants.testutil.rule_runner import RuleRunner
 
 
-@pytest.mark.parametrize("asset_type", ["files", "resources"])
-@pytest.mark.parametrize("extension", ["ts", "tsx"])
-def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extension: str) -> None:
-    runner = RuleRunner(
+def _tailor_runner() -> RuleRunner:
+    return RuleRunner(
         rules=[
             *core_tailor_rules(),
             *source_files.rules(),
@@ -53,6 +51,12 @@ def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extens
             TSXTestsGeneratorTarget,
         ],
     )
+
+
+@pytest.mark.parametrize("asset_type", ["files", "resources"])
+@pytest.mark.parametrize("extension", ["ts", "tsx"])
+def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extension: str) -> None:
+    runner = _tailor_runner()
     sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
     tests_type = "typescript_tests" if extension == "ts" else "tsx_tests"
     audit = f'{asset_type}(name="audit", sources=["**/*.{extension}"])\n'
@@ -75,6 +79,49 @@ def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extens
     assert tests_type + "(" in generated.read_text()
     assert Path(runner.build_root, "src/BUILD").read_text() == audit
     assert Path(runner.build_root, "src/existing/BUILD").read_text() == before
+    assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
+
+
+@pytest.mark.parametrize("asset_type", ["files", "resources"])
+@pytest.mark.parametrize("extension", ["ts", "tsx"])
+def test_data_owners_that_name_typescript_files_keep_them_as_data(
+    asset_type: str, extension: str
+) -> None:
+    # A repository can own a TypeScript file as data on purpose, by naming it: a config another checkout runs, or an
+    # entry an install writes against a library pinned elsewhere. Its imports resolve only there, so a compiler owner
+    # here would only report them unowned. A file outside those named patterns, or matched only through `**`, is not
+    # named: it still gets its compiler owner.
+    runner = _tailor_runner()
+    sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
+    inputs = (
+        f'{asset_type}(name="inputs", sources=["runner.*.{extension}", "*/index.{extension}"])\n'
+    )
+    audit = f'{asset_type}(name="audit", sources=["**/*.{extension}"])\n'
+    runner.write_files(
+        {
+            "src/BUILD": inputs,
+            f"src/runner.config.{extension}": 'import base from "./elsewhere";\n',
+            f"src/app/index.{extension}": 'export * from "pinned-library/app";\n',
+            f"src/compiled.{extension}": "",
+            "tree/BUILD": audit,
+            f"tree/deep/index.{extension}": "",
+        }
+    )
+    result = runner.run_goal_rule(TailorGoal, args=["::"])
+    assert result.exit_code == 0
+    named = Path(runner.build_root, "src/BUILD").read_text()
+    assert named.startswith(inputs)
+    assert f'"compiled.{extension}"' in named, (
+        "a file the data owner does not name still gets compiled"
+    )
+    assert f'"runner.config.{extension}"' not in named, "a file named by a data owner stays data"
+    assert not Path(runner.build_root, "src/app/BUILD").exists(), (
+        "a file named by a data owner stays data"
+    )
+    audited = Path(runner.build_root, "tree/deep/BUILD")
+    assert audited.is_file() and sources_type + "(" in audited.read_text(), (
+        "`**` owns, it does not name"
+    )
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
 
 
