@@ -7,8 +7,7 @@ import pytest
 from pants.backend.tsx.goals import tailor
 from pants.backend.tsx.goals.tailor import PutativeTSXTargetsRequest
 from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
-from pants.backend.typescript.goals.tailor import AllTypeScriptOwnedSources
-from pants.core.goals.tailor import PutativeTarget, PutativeTargets
+from pants.core.goals.tailor import AllOwnedSources, PutativeTarget, PutativeTargets
 from pants.core.util_rules.source_files import ClassifiedSources
 from pants.engine.rules import QueryRule
 from pants.testutil.rule_runner import RuleRunner
@@ -19,7 +18,7 @@ def rule_runner() -> RuleRunner:
     return RuleRunner(
         rules=[
             *tailor.rules(),
-            QueryRule(PutativeTargets, (PutativeTSXTargetsRequest, AllTypeScriptOwnedSources)),
+            QueryRule(PutativeTargets, (PutativeTSXTargetsRequest, AllOwnedSources)),
         ],
         target_types=[TSXTestsGeneratorTarget, TSXSourcesGeneratorTarget],
     )
@@ -81,7 +80,7 @@ def test_find_putative_tsx_targets(
         PutativeTargets,
         [
             PutativeTSXTargetsRequest(("src/owned", "src/unowned")),
-            AllTypeScriptOwnedSources(["src/owned/OwnedFile.tsx"]),
+            AllOwnedSources(["src/owned/OwnedFile.tsx"]),
         ],
     )
     expected_targets = PutativeTargets(

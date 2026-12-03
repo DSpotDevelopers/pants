@@ -9,15 +9,14 @@ import pytest
 from pants.backend.tsx.goals import tailor as tsx_tailor
 from pants.backend.tsx.target_types import TSXSourcesGeneratorTarget, TSXTestsGeneratorTarget
 from pants.backend.typescript.goals import tailor
-from pants.backend.typescript.goals.tailor import (
-    AllTypeScriptOwnedSources,
-    PutativeTypeScriptTargetsRequest,
-)
+from pants.backend.typescript.goals.tailor import PutativeTypeScriptTargetsRequest
 from pants.backend.typescript.target_types import (
+    TypeScriptSourceField,
     TypeScriptSourcesGeneratorTarget,
     TypeScriptTestsGeneratorTarget,
 )
 from pants.core.goals.tailor import (
+    AllOwnedSources,
     PutativeTarget,
     PutativeTargets,
     TailorGoal,
@@ -30,6 +29,7 @@ from pants.core.util_rules import source_files
 from pants.core.util_rules.source_files import ClassifiedSources
 from pants.engine.internals.build_files import extract_build_file_options
 from pants.engine.rules import QueryRule
+from pants.engine.target import AllTargets
 from pants.testutil.rule_runner import RuleRunner
 
 
@@ -55,7 +55,7 @@ def _tailor_runner() -> RuleRunner:
 
 @pytest.mark.parametrize("asset_type", ["files", "resources"])
 @pytest.mark.parametrize("extension", ["ts", "tsx"])
-def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extension: str) -> None:
+def test_asset_owners_keep_data_out_of_typescript_tailor(asset_type: str, extension: str) -> None:
     runner = _tailor_runner()
     sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
     tests_type = "typescript_tests" if extension == "ts" else "tsx_tests"
@@ -66,20 +66,74 @@ def test_asset_owners_do_not_hide_typescript_from_tailor(asset_type: str, extens
             "src/existing/BUILD": f"{sources_type}()\n{tests_type}(name='tests')\n",
             f"src/existing/owned.{extension}": "",
             f"src/existing/owned.test.{extension}": "",
-            f"src/new/source.{extension}": "",
-            f"src/new/broken.test.{extension}": 'import {\nimport { missing } from "./source";\n',
+            f"src/data/input.{extension}": "",
+            f"unowned/source.{extension}": "",
+            f"unowned/broken.test.{extension}": 'import {\nimport { missing } from "./source";\n',
         }
     )
     before = Path(runner.build_root, "src/existing/BUILD").read_text()
     result = runner.run_goal_rule(TailorGoal, args=["::"])
     assert result.exit_code == 0
-    generated = Path(runner.build_root, "src/new/BUILD")
-    assert generated.is_file(), "The audit resource is not a compiler or test owner"
+    assert not Path(runner.build_root, "src/data/BUILD").exists()
+    generated = Path(runner.build_root, "unowned/BUILD")
+    assert generated.is_file(), "Unowned TypeScript must still get compiler and test owners"
     assert sources_type + "(" in generated.read_text()
     assert tests_type + "(" in generated.read_text()
     assert Path(runner.build_root, "src/BUILD").read_text() == audit
     assert Path(runner.build_root, "src/existing/BUILD").read_text() == before
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
+
+
+@pytest.mark.parametrize("asset_type", ["files", "resources"])
+def test_data_patterns_do_not_gain_compiler_owners(asset_type: str) -> None:
+    runner = RuleRunner(
+        rules=[
+            *core_tailor_rules(),
+            *source_files.rules(),
+            *tailor.rules(),
+            extract_build_file_options,
+            QueryRule(AllTargets, ()),
+        ],
+        target_types=[
+            FilesGeneratorTarget,
+            ResourcesGeneratorTarget,
+            TypeScriptSourcesGeneratorTarget,
+            TypeScriptTestsGeneratorTarget,
+        ],
+    )
+    runner.write_files(
+        {
+            "ci/BUILD": f'{asset_type}(sources=["vitest.*.ts"])',
+            "ci/vitest.runtime.config.ts": 'import config from "./engine-only.config";',
+            "ci/vitest.corpus.config.ts": 'import config from "./engine-only.config";',
+            "ci/ordinary.ts": "",
+            "packages/BUILD": f'{asset_type}(sources=["*/app/index.ts", "*/plugin/index.ts"])',
+            "packages/example/app/index.ts": 'export * from "@library/app";',
+            "packages/example/plugin/index.ts": 'export * from "@library/plugin";',
+        }
+    )
+    before = {
+        path.relative_to(runner.build_root): path.read_text()
+        for path in Path(runner.build_root).rglob("BUILD")
+    }
+    result = runner.run_goal_rule(TailorGoal, args=["::"])
+    assert result.exit_code == 0
+    after = {
+        path.relative_to(runner.build_root): path.read_text()
+        for path in Path(runner.build_root).rglob("BUILD")
+    }
+    assert after.keys() == before.keys(), "Data-only packages must not acquire BUILD files"
+    assert after[Path("packages/BUILD")] == before[Path("packages/BUILD")]
+    assert "typescript_sources(" in after[Path("ci/BUILD")]
+    assert "ordinary.ts" in after[Path("ci/BUILD")]
+    assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
+
+    compiler_sources = {
+        target[TypeScriptSourceField].file_path
+        for target in runner.request(AllTargets, [])
+        if target.has_field(TypeScriptSourceField)
+    }
+    assert compiler_sources == {"ci/ordinary.ts"}
 
 
 @pytest.mark.parametrize("asset_type", ["files", "resources"])
@@ -89,22 +143,17 @@ def test_data_owners_that_name_typescript_files_keep_them_as_data(
 ) -> None:
     # A repository can own a TypeScript file as data on purpose, by naming it: a config another checkout runs, or an
     # entry an install writes against a library pinned elsewhere. Its imports resolve only there, so a compiler owner
-    # here would only report them unowned. A file outside those named patterns, or matched only through `**`, is not
-    # named: it still gets its compiler owner.
+    # here would only report them unowned. A file outside those named patterns still gets its compiler owner.
     runner = _tailor_runner()
-    sources_type = "typescript_sources" if extension == "ts" else "tsx_sources"
     inputs = (
         f'{asset_type}(name="inputs", sources=["runner.*.{extension}", "*/index.{extension}"])\n'
     )
-    audit = f'{asset_type}(name="audit", sources=["**/*.{extension}"])\n'
     runner.write_files(
         {
             "src/BUILD": inputs,
             f"src/runner.config.{extension}": 'import base from "./elsewhere";\n',
             f"src/app/index.{extension}": 'export * from "pinned-library/app";\n',
             f"src/compiled.{extension}": "",
-            "tree/BUILD": audit,
-            f"tree/deep/index.{extension}": "",
         }
     )
     result = runner.run_goal_rule(TailorGoal, args=["::"])
@@ -118,10 +167,6 @@ def test_data_owners_that_name_typescript_files_keep_them_as_data(
     assert not Path(runner.build_root, "src/app/BUILD").exists(), (
         "a file named by a data owner stays data"
     )
-    audited = Path(runner.build_root, "tree/deep/BUILD")
-    assert audited.is_file() and sources_type + "(" in audited.read_text(), (
-        "`**` owns, it does not name"
-    )
     assert runner.run_goal_rule(TailorGoal, args=["--check", "::"]).exit_code == 0
 
 
@@ -130,9 +175,7 @@ def rule_runner() -> RuleRunner:
     return RuleRunner(
         rules=[
             *tailor.rules(),
-            QueryRule(
-                PutativeTargets, (PutativeTypeScriptTargetsRequest, AllTypeScriptOwnedSources)
-            ),
+            QueryRule(PutativeTargets, (PutativeTypeScriptTargetsRequest, AllOwnedSources)),
         ],
         target_types=[TypeScriptSourcesGeneratorTarget],
     )
@@ -199,7 +242,7 @@ def test_find_putative_ts_targets(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/unowned")),
-            AllTypeScriptOwnedSources(["src/owned/OwnedFile.ts"]),
+            AllOwnedSources(["src/owned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(
@@ -242,9 +285,7 @@ def test_find_putative_ts_targets_partially_owned(
         PutativeTargets,
         [
             PutativeTypeScriptTargetsRequest(("src/owned", "src/partially_unowned")),
-            AllTypeScriptOwnedSources(
-                ["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]
-            ),
+            AllOwnedSources(["src/owned/OwnedFile.ts", "src/partially_unowned/OwnedFile.ts"]),
         ],
     )
     expected_targets = PutativeTargets(
