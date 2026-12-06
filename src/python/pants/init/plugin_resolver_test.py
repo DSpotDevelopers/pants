@@ -3,31 +3,28 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib.metadata
+import io
 import os
-import shutil
 import sys
+import tarfile
 import textwrap
 from collections.abc import Generator, Iterable, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path, PurePath
-from textwrap import dedent
+from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from pants.backend.python.util_rules import pex
 from pants.backend.python.util_rules.interpreter_constraints import InterpreterConstraints
-from pants.backend.python.util_rules.pex import Pex, PexProcess, PexRequest
-from pants.backend.python.util_rules.pex_requirements import PexRequirements
-from pants.core.util_rules import external_tool
 from pants.engine.env_vars import CompleteEnvironmentVars
-from pants.engine.fs import CreateDigest, Digest, FileContent, MergeDigests, Snapshot
 from pants.engine.internals.scheduler import ExecutionError
-from pants.engine.process import ProcessResult
 from pants.init.options_initializer import create_bootstrap_scheduler
 from pants.init.plugin_resolver import PluginResolver
 from pants.option.options_bootstrapper import OptionsBootstrapper
@@ -36,86 +33,12 @@ from pants.testutil.python_interpreter_selection import (
     PY_311,
     skip_unless_python310_and_python311_present,
 )
-from pants.testutil.rule_runner import EXECUTOR, QueryRule, RuleRunner
+from pants.testutil.rule_runner import EXECUTOR
 from pants.util.contextutil import temporary_dir
-from pants.util.dirutil import safe_mkdir, safe_rmtree, touch
+from pants.util.dirutil import safe_rmtree, touch
 from pants.util.strutil import softwrap
 
 DEFAULT_VERSION = "0.0.0"
-
-
-@pytest.fixture
-def rule_runner() -> RuleRunner:
-    rule_runner = RuleRunner(
-        rules=[
-            *pex.rules(),
-            *external_tool.rules(),
-            QueryRule(Pex, [PexRequest]),
-            QueryRule(ProcessResult, [PexProcess]),
-        ]
-    )
-    rule_runner.set_options(
-        [
-            "--backend-packages=pants.backend.python",
-        ],
-        env_inherit={"PATH", "PYENV_ROOT", "HOME"},
-    )
-    return rule_runner
-
-
-def _create_pex(
-    rule_runner: RuleRunner,
-    interpreter_constraints: InterpreterConstraints,
-) -> Pex:
-    request = PexRequest(
-        output_filename="setup-py-runner.pex",
-        internal_only=True,
-        requirements=PexRequirements(["setuptools==84.2.1", "wheel==0.48.0"]),
-        interpreter_constraints=interpreter_constraints,
-    )
-    return rule_runner.request(Pex, [request])
-
-
-def _run_setup_py(
-    rule_runner: RuleRunner,
-    plugin: str,
-    interpreter_constraints: InterpreterConstraints,
-    version: str | None,
-    install_requires: Sequence[str] | None,
-    setup_py_args: Sequence[str],
-    install_dir: str,
-) -> None:
-    pex_obj = _create_pex(rule_runner, interpreter_constraints)
-    install_requires_str = f", install_requires={install_requires!r}" if install_requires else ""
-    setup_py_file = FileContent(
-        "setup.py",
-        dedent(
-            f"""
-                from setuptools import setup
-
-                setup(name="{plugin}", version="{version or DEFAULT_VERSION}"{install_requires_str})
-            """
-        ).encode(),
-    )
-    source_digest = rule_runner.request(
-        Digest,
-        [CreateDigest([setup_py_file])],
-    )
-    merged_digest = rule_runner.request(Digest, [MergeDigests([pex_obj.digest, source_digest])])
-
-    process = PexProcess(
-        pex=pex_obj,
-        argv=("setup.py", *setup_py_args),
-        input_digest=merged_digest,
-        description="Run setup.py",
-        output_directories=("dist/",),
-    )
-    result = rule_runner.request(ProcessResult, [process])
-    result_snapshot = rule_runner.request(Snapshot, [result.output_digest])
-    rule_runner.scheduler.write_digest(result.output_digest, path_prefix="output")
-    safe_mkdir(install_dir)
-    for path in result_snapshot.files:
-        shutil.copy(PurePath(rule_runner.build_root, "output", path), install_dir)
 
 
 @dataclass
@@ -123,6 +46,59 @@ class Plugin:
     name: str
     version: str | None = None
     install_requires: list[str] | None = None
+
+
+def _write_distribution(plugin: Plugin, repo_dir: Path, sdist: bool) -> None:
+    # These plugins contain only distribution metadata. Building setuptools and installing it
+    # into an isolated environment for every archive tests packaging machinery, not resolution.
+    name = canonicalize_name(plugin.name).replace("-", "_")
+    version = plugin.version or DEFAULT_VERSION
+    dist_info = f"{name}-{version}.dist-info"
+    metadata = f"Metadata-Version: 2.1\nName: {plugin.name}\nVersion: {version}\n"
+    metadata += "".join(f"Requires-Dist: {req}\n" for req in plugin.install_requires or ())
+    files = {
+        f"{dist_info}/METADATA": metadata,
+        f"{dist_info}/WHEEL": "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+    }
+    record = []
+    for path, content in files.items():
+        digest = base64.urlsafe_b64encode(hashlib.sha256(content.encode()).digest()).rstrip(b"=")
+        record.append(f"{path},sha256={digest.decode()},{len(content.encode())}\n")
+    files[f"{dist_info}/RECORD"] = "".join(record) + f"{dist_info}/RECORD,,\n"
+    wheel_name = f"{name}-{version}-py3-none-any.whl"
+    repo_dir.mkdir(parents=True, exist_ok=True)
+    if not sdist:
+        with ZipFile(repo_dir / wheel_name, "w") as wheel:
+            for path, content in files.items():
+                wheel.writestr(path, content)
+        return
+
+    # Keep real source-build coverage: pip must invoke this in-tree PEP 517 backend to obtain
+    # a wheel. It needs no external build dependencies, so the repository can stay offline.
+    sources = {
+        "PKG-INFO": metadata,
+        "pyproject.toml": (
+            '[build-system]\nrequires = []\nbuild-backend = "backend"\nbackend-path = ["."]\n'
+        ),
+        "backend.py": textwrap.dedent(
+            f"""\
+            from pathlib import Path
+            from zipfile import ZipFile
+
+            def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
+                with ZipFile(Path(wheel_directory) / {wheel_name!r}, "w") as wheel:
+                    for path, content in {files!r}.items():
+                        wheel.writestr(path, content)
+                return {wheel_name!r}
+            """
+        ),
+    }
+    with tarfile.open(repo_dir / f"{name}-{version}.tar.gz", "w:gz") as archive:
+        for path, content in sources.items():
+            data = content.encode()
+            info = tarfile.TarInfo(f"{name}-{version}/{path}")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
 
 
 @dataclass
@@ -175,7 +151,6 @@ class MockDistribution:
 
 @contextmanager
 def plugin_resolution(
-    rule_runner: RuleRunner,
     *,
     python_version: str | None = None,
     chroot: str | None = None,
@@ -209,10 +184,6 @@ def plugin_resolution(
     interpreter_constraints = (
         InterpreterConstraints([f"=={python_version}.*"]) if python_version else None
     )
-    artifact_interpreter_constraints = interpreter_constraints or InterpreterConstraints(
-        [f"=={'.'.join(map(str, sys.version_info[:3]))}"]
-    )
-
     with provide_chroot(chroot) as (root_dir, create_artifacts), save_sys_path() as saved_sys_path:
         env: dict[str, str] = {}
         repo_dir = os.path.join(root_dir, "repo")
@@ -221,20 +192,12 @@ def plugin_resolution(
             name: str, version: str | None, install_requires: Sequence[str] | None
         ) -> None:
             if create_artifacts:
-                setup_py_args = ["sdist" if sdist else "bdist_wheel", "--dist-dir", "dist/"]
-                _run_setup_py(
-                    rule_runner,
-                    name,
-                    artifact_interpreter_constraints,
-                    version,
-                    install_requires,
-                    setup_py_args,
-                    repo_dir,
+                _write_distribution(
+                    Plugin(name, version, list(install_requires or ())), Path(repo_dir), sdist
                 )
 
         env.update(
-            # We don't want to test against all of pypi, but we do need to provide a setuptools.
-            PANTS_PYTHON_REPOS_FIND_LINKS=f"['file://{repo_dir}/', 'https://pypi.org/simple/setuptools/']",
+            PANTS_PYTHON_REPOS_FIND_LINKS=f"['file://{repo_dir}/']",
             PANTS_PYTHON_RESOLVER_CACHE_TTL="1",
         )
         if not use_pypi:
@@ -297,16 +260,15 @@ def plugin_resolution(
         yield plugin_paths, root_dir, repo_dir, saved_sys_path
 
 
-def test_no_plugins(rule_runner: RuleRunner) -> None:
-    with plugin_resolution(rule_runner) as (plugin_paths, _, _, saved_sys_path):
+def test_no_plugins() -> None:
+    with plugin_resolution() as (plugin_paths, _, _, saved_sys_path):
         assert len(plugin_paths) == 0
         assert saved_sys_path == sys.path
 
 
 @pytest.mark.parametrize("sdist", (False, True), ids=("bdist", "sdist"))
-def test_plugins(rule_runner: RuleRunner, sdist: bool) -> None:
+def test_plugins(sdist: bool) -> None:
     with plugin_resolution(
-        rule_runner,
         plugins=[Plugin("jake", "1.2.3"), Plugin("jane")],
         sdist=sdist,
         requirements=["lib==4.5.6"],
@@ -328,9 +290,9 @@ def test_plugins(rule_runner: RuleRunner, sdist: bool) -> None:
 
 
 @pytest.mark.parametrize("sdist", (False, True), ids=("bdist", "sdist"))
-def test_exact_requirements(rule_runner: RuleRunner, sdist: bool) -> None:
+def test_exact_requirements(sdist: bool) -> None:
     with plugin_resolution(
-        rule_runner, plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")], sdist=sdist
+        plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")], sdist=sdist
     ) as results:
         plugin_paths1, chroot, repo_dir, saved_sys_path = results
         assert len(plugin_paths1) > 0
@@ -341,17 +303,16 @@ def test_exact_requirements(rule_runner: RuleRunner, sdist: bool) -> None:
         safe_rmtree(repo_dir)
 
         with plugin_resolution(
-            rule_runner, chroot=chroot, plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")]
+            chroot=chroot, plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")]
         ) as results2:
             plugin_paths2, _, _, _ = results2
             assert plugin_paths1 == plugin_paths2
 
 
-def test_range_deps(rule_runner: RuleRunner) -> None:
+def test_range_deps() -> None:
     # Test that when a plugin has a range dependency, the active sys.path constrains the
     # resolve to the already-loaded version rather than the highest available version.
     with plugin_resolution(
-        rule_runner,
         plugins=[Plugin("jane", "3.4.5", ["testdep>=1,<3"])],
         existing_distributions=[MockDistribution(name="testdep", version=Version("2.0.0"))],
         available_distributions=[Plugin("testdep", "2.1.0")],
@@ -371,9 +332,8 @@ def test_range_deps(rule_runner: RuleRunner) -> None:
 
 @skip_unless_python310_and_python311_present
 @pytest.mark.parametrize("sdist", (False, True), ids=("bdist", "sdist"))
-def test_exact_requirements_interpreter_change(rule_runner: RuleRunner, sdist: bool) -> None:
+def test_exact_requirements_interpreter_change(sdist: bool) -> None:
     with plugin_resolution(
-        rule_runner,
         python_version=PY_310,
         plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")],
         sdist=sdist,
@@ -383,7 +343,6 @@ def test_exact_requirements_interpreter_change(rule_runner: RuleRunner, sdist: b
         safe_rmtree(repo_dir)
         with pytest.raises(ExecutionError):
             with plugin_resolution(
-                rule_runner,
                 python_version=PY_311,
                 chroot=chroot,
                 plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")],
@@ -400,7 +359,6 @@ def test_exact_requirements_interpreter_change(rule_runner: RuleRunner, sdist: b
         # But for a compatible interpreter the exact resolve results should be re-used and load
         # directly from the still in-tact cache.
         with plugin_resolution(
-            rule_runner,
             python_version=PY_310,
             chroot=chroot,
             plugins=[Plugin("jake", "1.2.3"), Plugin("jane", "3.4.5")],
