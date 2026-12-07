@@ -58,9 +58,6 @@ exec "${zigbuild}" zig ${tool} -- -g -fno-sanitize=all -target x86_64-linux-gnu.
 EOF
   chmod +x "${wrappers}/${tool}"
 done
-# Python's wheel backend uses these; Rust's native builds use the target-specific settings.
-export CC="${wrappers}/cc"
-export LDSHARED="${wrappers}/cc -shared"
 export CC_x86_64_unknown_linux_gnu="${wrappers}/cc"
 export CXX_x86_64_unknown_linux_gnu="${wrappers}/c++"
 export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="${wrappers}/cc"
@@ -70,6 +67,8 @@ export AWS_LC_SYS_NO_JITTER_ENTROPY=1
 TIMEFORMAT='release elapsed=%R user=%U system=%S seconds'
 time {
   ./pants run src/python/pants_release/release.py -- build-wheels
+  # Qualify the compiled graph before packaging it, from this checked source rather than the base workflow.
+  ./cargo test --locked --release -p graph
   ./pants package src/python/pants:pants-pex
 }
 
