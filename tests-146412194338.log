@@ -1,0 +1,769 @@
+tests	UNKNOWN STEP	﻿2026-12-07T05:09:25.2570119Z Current runner version: '2.338.2'
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2574375Z Runner name: 'dspot-msis399-7f97-nproc16-tslots8-slot1-1796620155'
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2574912Z Runner group name: 'default'
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2575550Z Machine name: 'e1553e1bf975'
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2576928Z ##[group]GITHUB_TOKEN Permissions
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2578352Z Contents: read
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2578638Z Metadata: read
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2578949Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2580347Z Secret source: Actions
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2580807Z Cache mode: read
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2581229Z Prepare workflow directory
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2809795Z Prepare all required actions
+tests	UNKNOWN STEP	2026-12-07T05:09:25.2837679Z Getting action download info
+tests	UNKNOWN STEP	2026-12-07T05:09:25.6730729Z Download action repository 'actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd' (SHA:de0fac2e4500dabe0009e67214ff5f5447ce83dd)
+tests	UNKNOWN STEP	2026-12-07T05:09:26.0963569Z Download action repository 'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+tests	UNKNOWN STEP	2026-12-07T05:09:26.1499035Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+tests	UNKNOWN STEP	2026-12-07T05:09:26.2455770Z Complete job name: tests
+tests	UNKNOWN STEP	2026-12-07T05:09:26.2715609Z A job started hook has been configured by the self-hosted runner administrator
+tests	UNKNOWN STEP	2026-12-07T05:09:26.2783865Z ##[group]Run '/opt/dspot-hooks/job-started.sh'
+tests	UNKNOWN STEP	2026-12-07T05:09:26.2791764Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+tests	UNKNOWN STEP	2026-12-07T05:09:26.2792208Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3165056Z ##[group]Run actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3165729Z with:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3166112Z   ref: ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3166606Z   fetch-depth: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3166998Z   persist-credentials: false
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3167444Z   repository: DSpotDevelopers/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3170941Z   token: ***
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3171300Z   ssh-strict: true
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3171677Z   ssh-user: git
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3172030Z   clean: true
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3172408Z   sparse-checkout-cone-mode: true
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3172854Z   fetch-tags: false
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3173232Z   show-progress: true
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3173604Z   lfs: false
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3173949Z   submodules: false
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3174323Z   set-safe-directory: true
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3174733Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3175073Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3175443Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3175914Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3176477Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3176946Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3177400Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3788648Z Syncing repository: DSpotDevelopers/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3790212Z ##[group]Getting Git version info
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3790743Z Working directory is '/home/runner/_work/pants/pants'
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3791576Z [command]/usr/bin/git version
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3792026Z git version 2.56.0
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3793255Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3796662Z Temporarily overriding HOME='/home/runner/_work/_temp/94b80966-f99c-4420-87f5-9049655245fb' before making global git config changes
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3797763Z Adding repository directory to the temporary git global config as a safe directory
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3798644Z [command]/usr/bin/git config --global --add safe.directory /home/runner/_work/pants/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3799921Z Deleting the contents of '/home/runner/_work/pants/pants'
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3800721Z ##[group]Initializing the repository
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3801243Z [command]/usr/bin/git init /home/runner/_work/pants/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3821486Z hint: Using 'master' as the name for the initial branch. This default branch name
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3822311Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3823075Z hint: to use in all of your new repositories, which will suppress this warning,
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3823972Z hint: call:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3824285Z hint:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3824701Z hint: 	git config --global init.defaultBranch <name>
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3825242Z hint:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3825699Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3826450Z hint: 'development'. The just-created branch can be renamed via this command:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3827040Z hint:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3827363Z hint: 	git branch -m <name>
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3827752Z hint:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3828251Z hint: Disable this message with "git config set advice.defaultBranchName false"
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3829046Z Initialized empty Git repository in /home/runner/_work/pants/pants/.git/
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3830370Z [command]/usr/bin/git remote add origin https://github.com/DSpotDevelopers/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3843935Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3844528Z ##[group]Disabling automatic garbage collection
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3848610Z [command]/usr/bin/git config --local gc.auto 0
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3864951Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3865395Z ##[group]Setting up auth
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3866230Z Removing SSH command configuration
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3870859Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3891195Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3988152Z Removing HTTP extra header
+tests	UNKNOWN STEP	2026-12-07T05:09:26.3992227Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4010497Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4104043Z Removing includeIf entries pointing to credentials config files
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4109302Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4128272Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4230305Z [command]/usr/bin/git config --file /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4252436Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/_work/pants/pants/.git.path /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4268052Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/_work/pants/pants/.git/worktrees/*.path /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4282644Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4297401Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4310235Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4310864Z ##[group]Fetching the repository
+tests	UNKNOWN STEP	2026-12-07T05:09:26.4317052Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2949893Z From https://github.com/DSpotDevelopers/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2951146Z  * branch            ababdf49321ca157e85a28a4a5e4febd40c718e6 -> FETCH_HEAD
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2958864Z [command]/usr/bin/git rev-parse --verify --quiet ababdf49321ca157e85a28a4a5e4febd40c718e6^{object}
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2974625Z ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2977700Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2978322Z ##[group]Determining the checkout info
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2978971Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:28.2981744Z [command]/usr/bin/git sparse-checkout disable
+tests	UNKNOWN STEP	2026-12-07T05:09:28.3004186Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+tests	UNKNOWN STEP	2026-12-07T05:09:28.3018398Z ##[group]Checking out the ref
+tests	UNKNOWN STEP	2026-12-07T05:09:28.3022816Z [command]/usr/bin/git checkout --progress --force ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4217587Z Note: switching to 'ababdf49321ca157e85a28a4a5e4febd40c718e6'.
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4218001Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4218207Z You are in 'detached HEAD' state. You can look around, make experimental
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4218685Z changes and commit them, and you can discard any commits you make in this
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4219155Z state without impacting any branches by switching back to a branch.
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4219408Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4219586Z If you want to create a new branch to retain commits you create, you may
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220030Z do so (now or later) by using -c with the switch command. Example:
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220271Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220393Z   git switch -c <new-branch-name>
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220624Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220738Z Or undo this operation with:
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220892Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4220996Z   git switch -
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4221132Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4221352Z Turn off this advice by setting config variable advice.detachedHead to false
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4221656Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4222191Z HEAD is now at ababdf4 fix(tests): remove resolver fixture packaging overhead
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4225177Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4248903Z [command]/usr/bin/git log -1 --format=%H
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4260205Z ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4265603Z ##[group]Removing auth
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4265911Z Removing SSH command configuration
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4267779Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4280692Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4376187Z Removing HTTP extra header
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4377927Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4394288Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4482924Z Removing includeIf entries pointing to credentials config files
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4485370Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4497957Z includeif.gitdir:/home/runner/_work/pants/pants/.git.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4498219Z includeif.gitdir:/home/runner/_work/pants/pants/.git/worktrees/*.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4498530Z includeif.gitdir:/github/workspace/.git.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4498767Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4505249Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/_work/pants/pants/.git.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4515646Z /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4522588Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/_work/pants/pants/.git.path /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4538284Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/_work/pants/pants/.git/worktrees/*.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4547878Z /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4552438Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/_work/pants/pants/.git/worktrees/*.path /home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4566254Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4576255Z /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4580161Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4594961Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4603083Z /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4606775Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4620346Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4748698Z Removing credentials config '/home/runner/_work/_temp/git-credentials-fa3e6d63-7cba-4532-bc49-c3b78196246f.config'
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4751982Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4852105Z ##[group]Run set -euo pipefail
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4852505Z ^[[36;1mset -euo pipefail^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4852776Z ^[[36;1mhead="$(git rev-parse HEAD)"^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4853218Z ^[[36;1mfetch() { git -c protocol.version=2 fetch --no-tags --quiet "$@" origin "$BASE" "$head"; }^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4853664Z ^[[36;1mfetch --depth=50^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4853915Z ^[[36;1mfor _ in $(seq 40); do^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4854246Z ^[[36;1m  if git merge-base "$BASE" "$head" > /dev/null; then exit 0; fi^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4854606Z ^[[36;1m  fetch --deepen=200^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4854850Z ^[[36;1mdone^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4855089Z ^[[36;1mfetch --unshallow^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4855372Z ^[[36;1mgit merge-base "$BASE" "$head" > /dev/null^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4862872Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4863196Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4863415Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4863644Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4863963Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4864273Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4864556Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4864857Z   BASE: ab8b18b7e145c5149f9fb6db0a38d4b47b1f34af
+tests	UNKNOWN STEP	2026-12-07T05:09:28.4865290Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4239093Z ##[group]Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4239498Z with:
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4239748Z   python-version: 3.8.18
+tests	UNKNOWN STEP	3.10.22
+tests	UNKNOWN STEP	3.11.18
+tests	UNKNOWN STEP	3.13
+tests	UNKNOWN STEP	3.14
+tests	UNKNOWN STEP	
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4240050Z   check-latest: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4242280Z   token: ***
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4242502Z   update-environment: true
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4242770Z   allow-prereleases: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4242985Z   freethreaded: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4243200Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4243399Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4243615Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4243855Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4244124Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4244371Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:29.4244633Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5018634Z ##[group]Installed versions
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5031376Z (node:310) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5032066Z (Use `node --trace-deprecation ...` to show where the warning was created)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5032458Z Successfully set up CPython (3.8.18)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5044348Z Successfully set up CPython (3.10.22)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5046236Z Successfully set up CPython (3.11.18)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5062404Z Successfully set up CPython (3.13.18)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5066391Z Successfully set up CPython (3.14.10)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5066845Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5204408Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5204800Z with:
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5205059Z   name: native-ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5205363Z   path: src/python/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5205594Z   merge-multiple: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5205857Z   repository: DSpotDevelopers/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5206169Z   run-id: 47745014748
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5206378Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5206581Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5206795Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5207038Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5207333Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5207589Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5207894Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5208314Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5208746Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5209124Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5209472Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5210262Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib:/opt/hostedtoolcache/Python/3.13.18/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib:/opt/hostedtoolcache/Python/3.10.22/x64/lib:/opt/hostedtoolcache/Python/3.8.18/x64/lib
+tests	UNKNOWN STEP	2026-12-07T05:09:29.5211012Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:29.6151778Z Downloading single artifact
+tests	UNKNOWN STEP	2026-12-07T05:09:29.6225539Z (node:318) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+tests	UNKNOWN STEP	2026-12-07T05:09:29.6225967Z (Use `node --trace-deprecation ...` to show where the warning was created)
+tests	UNKNOWN STEP	2026-12-07T05:09:29.9609600Z Preparing to download the following artifacts:
+tests	UNKNOWN STEP	2026-12-07T05:09:29.9610366Z - native-ababdf49321ca157e85a28a4a5e4febd40c718e6 (ID: 16027679221, Size: 93215818, Expected Digest: sha256:d677db842413faf92838cc1dc9dd8b197193c807874db622b41dc2288212c5e4)
+tests	UNKNOWN STEP	2026-12-07T05:09:30.2665053Z Redirecting to blob download url: https://productionresultssa17.blob.core.windows.net/actions-results/9ffe7374-91de-89aa-aadc-3feea1fa686e/workflow-job-run-a82d3f71-1df7-5961-87be-a93971ec764b/artifacts/5489a8595885c90ad409128b534fb73d81dcc5f267c278787b0413902bf1aa56.zip
+tests	UNKNOWN STEP	2026-12-07T05:09:30.2667216Z Starting download of artifact to: /home/runner/_work/pants/pants/src/python/pants
+tests	UNKNOWN STEP	2026-12-07T05:09:30.6940360Z (node:318) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7615973Z SHA256 digest of downloaded artifact is d677db842413faf92838cc1dc9dd8b197193c807874db622b41dc2288212c5e4
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7616631Z Artifact download completed successfully.
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7616912Z Total of 1 artifact(s) downloaded
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7621183Z Download artifact has finished successfully
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7810530Z ##[group]Run chmod +x src/python/pants/bin/native_client src/python/pants/bin/sandboxer src/python/pants/bin/pants_lock
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7810971Z ^[[36;1mchmod +x src/python/pants/bin/native_client src/python/pants/bin/sandboxer src/python/pants/bin/pants_lock^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7818431Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7818611Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7818714Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7818825Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7818963Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7819130Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7819269Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7819443Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7819773Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7819995Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7820226Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7820424Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7820878Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib:/opt/hostedtoolcache/Python/3.13.18/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib:/opt/hostedtoolcache/Python/3.10.22/x64/lib:/opt/hostedtoolcache/Python/3.8.18/x64/lib
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7821308Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7873147Z ##[group]Run test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7873518Z ^[[36;1mtest "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7873846Z ^[[36;1mTIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7874249Z ^[[36;1mtime ./pants --changed-since="$BASE" --changed-dependents=direct lint test^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7882361Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7882636Z env:
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7882798Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7882972Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7883182Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7883436Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7883667Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7883935Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7884281Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7884659Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7884978Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7885292Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7886051Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib:/opt/hostedtoolcache/Python/3.13.18/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib:/opt/hostedtoolcache/Python/3.10.22/x64/lib:/opt/hostedtoolcache/Python/3.8.18/x64/lib
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7886796Z   BASE: ab8b18b7e145c5149f9fb6db0a38d4b47b1f34af
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7887087Z   EXPECTED_HEAD: ababdf49321ca157e85a28a4a5e4febd40c718e6
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7887721Z   PANTS_PYTEST_ARGS: ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
+tests	UNKNOWN STEP	2026-12-07T05:09:35.7888291Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:09:35.8448177Z Pantsd has been turned off via Env.
+tests	UNKNOWN STEP	2026-12-07T05:09:38.9064966Z 05:09:38.90 [WARN] /home/runner/.cache/pants/pants_dev_deps/50749c3ef65d25f4a1d4361cef1bef57ce782312.venv/lib/python3.14/site-packages/strawberry/fastapi/router.py:15: DeprecationWarning: The 'lia' package has been renamed to 'cross_web'. Please update your imports from 'from lia import ...' to 'from cross_web import ...'. The 'lia' package will be removed in a future version.
+tests	UNKNOWN STEP	2026-12-07T05:09:38.9066353Z   from lia import HTTPException, StarletteRequestAdapter
+tests	UNKNOWN STEP	2026-12-07T05:09:38.9066576Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:39.0712554Z 05:09:39.07 [INFO] Using sandboxer socket path /tmp/run/pants/ebae6a22e5b8caad/sandboxer-335-0.sock
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9254659Z 05:09:41.92 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/mocha_project/src/tests/index.test.mjs:
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9255146Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9255227Z   * assert
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9255301Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9256000Z If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9622464Z 05:09:41.96 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/jest_project/src/tests/index.test.js:
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9623143Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9623199Z   * @jest/globals
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9623272Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:41.9623869Z If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8412880Z 05:09:44.84 [INFO] Completed: Fix deprecated field names (0.0s) - build-deprecations-fixer made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8414009Z 05:09:44.84 [INFO] Completed: Fix deprecated target type names (0.0s) - build-deprecations-fixer made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8517356Z 05:09:44.85 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8537978Z 05:09:44.85 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8677778Z 05:09:44.86 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8678364Z 05:09:44.86 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8698803Z 05:09:44.86 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8700253Z 05:09:44.86 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8736442Z 05:09:44.87 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8746015Z 05:09:44.87 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8805587Z 05:09:44.88 [INFO] Completed: Format with shfmt (0.0s) - shfmt made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8845903Z 05:09:44.88 [INFO] Completed: Lint with Shellcheck (0.0s) - shellcheck succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8846255Z 05:09:44.88 [INFO] Completed: Lint with `ruff check` (0.0s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8846479Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8846585Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8846590Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8846633Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8851559Z 05:09:44.88 [INFO] Completed: Format with `ruff format` (0.0s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8856447Z 05:09:44.88 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8864041Z 05:09:44.88 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8870164Z 05:09:44.88 [INFO] Completed: Lint with `ruff check` (0.0s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8870515Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8870624Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8870629Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8870639Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8904530Z 05:09:44.89 [INFO] Completed: Format with Ruff (0.1s) - ruff made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8915164Z 05:09:44.89 [INFO] Completed: Format with `ruff format` (0.0s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8968476Z 05:09:44.89 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8972957Z 05:09:44.89 [INFO] Completed: Lint with `ruff check` (0.0s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8973362Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8973485Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8973490Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8973493Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8973844Z 05:09:44.89 [INFO] Completed: Lint with `ruff check` (0.0s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8974215Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8974341Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8974345Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8974349Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8996242Z 05:09:44.89 [INFO] Completed: Lint with `ruff check` (0.0s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8996705Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8996900Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8996908Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8996911Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8998107Z 05:09:44.89 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.8998585Z 05:09:44.89 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9002294Z 05:09:44.90 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9003090Z 05:09:44.90 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9053124Z 05:09:44.90 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9060787Z 05:09:44.90 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9061188Z 05:09:44.90 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9061874Z 05:09:44.90 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9062449Z 05:09:44.90 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9143937Z 05:09:44.91 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9217854Z 05:09:44.92 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9299335Z 05:09:44.92 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9353601Z 05:09:44.93 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9359969Z 05:09:44.93 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9360560Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9360695Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9360700Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9360704Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9361427Z 05:09:44.93 [INFO] Completed: Add preambles (0.1s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9372244Z 05:09:44.93 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9372659Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9372870Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9372877Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9372883Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9396110Z 05:09:44.93 [INFO] Completed: Add preambles (0.1s) - preamble made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9417898Z 05:09:44.94 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9418298Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9418422Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9418426Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9418431Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9452621Z 05:09:44.94 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9452991Z All checks passed!
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9453110Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9453114Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:44.9453119Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1481179Z 05:09:46.14 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1482058Z 05:09:46.14 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1491796Z 05:09:46.14 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1492236Z 05:09:46.14 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1502851Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1503246Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1503390Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1503393Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504124Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504401Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504488Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504491Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504703Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1504964Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1505051Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1505054Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1506001Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1506363Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1506512Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1506516Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1506687Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1507005Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1507146Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1507150Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1508575Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1509032Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513184Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513410Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513539Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513543Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513663Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1513920Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516104Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516297Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516447Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516682Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516820Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516823Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1516934Z 05:09:46.15 [INFO] Completed: Lint with Flake8 (1.3s) - flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1517180Z Partition: ['CPython==3.14.*']
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1517322Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1517325Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1517499Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1517863Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1523744Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1525632Z 05:09:46.15 [INFO] Completed: Fix with Autoflake (1.3s) - autoflake made no changes.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1527913Z 
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1528401Z ✓ autoflake succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1528703Z ✓ build-deprecations-fixer succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1529001Z ✓ flake8 succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1529212Z ✓ preamble succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1529417Z ✓ ruff succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1529621Z ✓ ruff check succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1529850Z ✓ ruff format succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1530070Z ✓ shellcheck succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1530320Z ✓ shfmt succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.1530526Z ✓ visibility succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8016353Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_test_interpreters_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8032837Z 05:09:46.80 [INFO] Completed: Run Pytest - build-support/bin/dspot_relocate_python_test.py:py_tests (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8043650Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_pants_trust_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8044381Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_venv_identity_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8045637Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_release_build_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8051191Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_nightly_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8052037Z 05:09:46.80 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_test_shards_test.py (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:46.8053695Z 05:09:46.80 [INFO] Completed: Run Pytest - build-support/bin/dspot_qualification_runner_test.py:py_tests (0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1645089Z 05:09:48.16 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/target_types_test.py:tests (1.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1655383Z 05:09:48.16 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/utils_test.py:tests (1.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1719252Z 05:09:48.17 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fix/deprecations/renamed_fields_rules_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1720068Z 05:09:48.17 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fix/deprecations/renamed_targets_rules_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1720718Z 05:09:48.17 [INFO] Completed: Run Pytest - src/python/pants/conftest_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.1874178Z 05:09:48.18 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/registries_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2361930Z 05:09:48.23 [INFO] Completed: Run Pytest - src/python/pants/backend/cc/util_rules/toolchain_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2383859Z 05:09:48.23 [INFO] Completed: Run Pytest - src/python/pants/backend/awslambda/python/target_types_test.py:target_types_test (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2384763Z 05:09:48.23 [INFO] Completed: Run Pytest - src/python/pants/backend/adhoc/code_quality_tool_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2392812Z 05:09:48.23 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/goals/package_image_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2404211Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/goals/package_image_integration_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2411728Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/adhoc/adhoc_tool_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2418166Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fmt/yapf/integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2427650Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/python/rules_integration_test.py:rules_integration_test (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2462790Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/tailor_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2464093Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fmt/ruff/integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2474389Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/lint/buf/lint_rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2482240Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/debian/rules_integration_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2496829Z 05:09:48.24 [INFO] Completed: Run Pytest - src/python/pants/backend/awslambda/python/rules_test.py:rules_test (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2502812Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/cue/goals/fix_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2530361Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/debian/target_types_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2534580Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/avro/java/rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2553970Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/export_codegen_goal_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2582233Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/scrooge/scala/rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2587208Z 05:09:48.25 [INFO] Completed: Run Pytest - src/python/pants/backend/cue/goals/lint_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2606150Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/protobuf_dependency_inference_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2627411Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/target_types_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2630673Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fmt/buildifier/rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2634118Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/java/rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2643275Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/target_types_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2652003Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/lint/buf/format_rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2658437Z 05:09:48.26 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/thrift_parser_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2711565Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/python_format_string/k8s/rules_integration_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2730422Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/docker/goals/publish_test.py:tests (1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2732171Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/go/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2738327Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/dependency_inference_test.py:tests (2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2739064Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/cc/dependency_inference/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2744305Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/cc/lint/clangformat/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2776293Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/python/python_protobuf_dependency_inference_test.py:python_protobuf_dependency_inference_test (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2795733Z 05:09:48.27 [INFO] Completed: Run Pytest - src/python/pants/backend/build_files/fmt/black/integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2972463Z 05:09:48.29 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/avro/tailor_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.2973648Z 05:09:48.29 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/apache/java/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3023414Z 05:09:48.30 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/python/python_protobuf_module_mapper_test.py:python_protobuf_module_mapper_test (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3027831Z 05:09:48.30 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/apache/python/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3125274Z 05:09:48.31 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/avro/target_types_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3297804Z 05:09:48.32 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/python/python_protobuf_subsystem_test.py:python_protobuf_subsystem_test (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3350459Z 05:09:48.33 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/tailor_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3403123Z 05:09:48.34 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/protobuf/scala/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3451927Z 05:09:48.34 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/scrooge/java/rules_integration_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.3767129Z 05:09:48.37 [INFO] Completed: Run Pytest - src/python/pants/backend/codegen/thrift/apache/python/python_thrift_module_mappper_test.py:tests (2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.4277551Z 05:09:48.42 [INFO] Completed: Run Pytest - src/python/pants/backend/cc/goals/tailor_test.py:tests (2.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.8392622Z 05:09:48.83 [INFO] Completed: Run Pytest - src/python/pants/backend/cc/lint/clangformat/subsystem_test.py:tests (2.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.8726447Z 05:09:48.87 [INFO] Completed: Run Pytest - src/python/pants/backend/adhoc/run_system_binary_integration_test.py:tests (2.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:48.9987758Z 05:09:48.99 [INFO] Completed: Run Pytest - src/python/pants/util/strutil_test.py:tests (2.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:49.3450252Z 05:09:49.34 [INFO] Completed: Run Pytest - src/python/pants/backend/adhoc/adhoc_tool_integration_test.py:tests (3.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:49.7705749Z 05:09:49.77 [INFO] Completed: Run Pytest - src/python/pants/util/pip_requirement_test.py:tests (3.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:50.5231116Z 05:09:50.52 [INFO] Completed: Run Pytest - src/python/pants/util/meta_test.py:tests (3.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:51.3051482Z 05:09:51.30 [INFO] Completed: Run Pytest - src/python/pants/util/frozendict_test.py:tests (4.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:51.9983522Z 05:09:51.99 [INFO] Completed: Run Pytest - src/python/pants/util/osutil_test.py:tests (5.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:52.8566871Z 05:09:52.85 [INFO] Completed: Run Pytest - src/python/pants/util/ordered_set_test.py:tests (6.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:53.7859294Z 05:09:53.78 [INFO] Completed: Run Pytest - src/python/pants/util/requirements_test.py:tests (7.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:54.9572568Z 05:09:54.95 [INFO] Completed: Run Pytest - src/python/pants/util/memo_test.py:tests (8.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:56.1094593Z 05:09:56.10 [INFO] Completed: Run Pytest - src/python/pants/util/filtering_test.py:tests (7.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:57.4551435Z 05:09:57.45 [INFO] Completed: Run Pytest - src/python/pants/util/eval_test.py:tests (9.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:09:58.9782405Z 05:09:58.97 [INFO] Completed: Run Pytest - src/python/pants/util/dirutil_test.py:tests (10.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:00.5565752Z 05:10:00.55 [INFO] Completed: Run Pytest - src/python/pants/util/docutil_test.py:tests (12.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:02.0919466Z 05:10:02.09 [INFO] Completed: Run Pytest - src/python/pants/util/enums_test.py:tests (13.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:04.6772131Z 05:10:04.67 [INFO] Completed: Run Pytest - src/python/pants/vcs/git_test.py:tests (18.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:05.4894990Z 05:10:05.48 [INFO] Completed: Run Pytest - src/python/pants/util/contextutil_test.py:tests (17.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:07.6727977Z 05:10:07.67 [INFO] Starting: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, fasteners==0.20.0, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, setpro... (38 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:10:07.6731969Z 05:10:07.67 [INFO] Completed: Run Pytest - src/python/pants/pantsd/service/pants_service_test.py:tests (19.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:08.8117897Z 05:10:08.81 [INFO] Completed: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, fasteners==0.20.0, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, setpro... (38 characters truncated) (1.1s)
+tests	UNKNOWN STEP	2026-12-07T05:10:08.8119625Z 05:10:08.81 [INFO] Starting: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, fasteners==0.20.0, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, typing... (17 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:10:09.8913460Z 05:10:09.89 [INFO] Completed: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, fasteners==0.20.0, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, typing... (17 characters truncated) (1.1s)
+tests	UNKNOWN STEP	2026-12-07T05:10:10.8159687Z 05:10:10.81 [INFO] Completed: Run Pytest - src/python/pants/option/subsystem_test.py:tests (22.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:11.8091277Z 05:10:11.80 [INFO] Completed: Run Pytest - src/python/pants/util/collections_test.py:tests (23.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:13.1315193Z 05:10:13.13 [INFO] Starting: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, mypy~=1.19.1, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, typing-extensions==4.15
+tests	UNKNOWN STEP	2026-12-07T05:10:13.1320352Z 05:10:13.13 [INFO] Completed: Run Pytest - src/python/pants/option/options_test.py:tests (24.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:15.1398154Z 05:10:15.13 [INFO] Completed: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, mypy~=1.19.1, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, typing-extensions==4.15 (2.0s)
+tests	UNKNOWN STEP	2026-12-07T05:10:15.1399513Z 05:10:15.13 [INFO] Starting: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, python-lsp-jsonrpc==1.1.2, toml==0.10.2,... (53 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:10:16.1308378Z 05:10:16.13 [INFO] Completed: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, python-lsp-jsonrpc==1.1.2, toml==0.10.2,... (53 characters truncated) (1.0s)
+tests	UNKNOWN STEP	2026-12-07T05:10:16.8447325Z 05:10:16.84 [INFO] Completed: Run Pytest - src/python/pants/option/custom_types_test.py:tests (28.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:17.5389212Z 05:10:17.53 [INFO] Completed: Run Pytest - src/python/pants/jvm/resolve/coordinate_test.py:tests (29.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:18.6990372Z 05:10:18.69 [INFO] Completed: Run Pytest - src/python/pants/ng/external_binary_test.py:tests (30.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:20.6009551Z 05:10:20.60 [INFO] Completed: Run Pytest - src/python/pants/option/options_bootstrapper_test.py:tests (32.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:22.4592449Z 05:10:22.45 [INFO] Completed: Run Pytest - src/python/pants/ng/subsystem_test.py:tests (34.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:23.7074859Z 05:10:23.70 [INFO] Starting: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, mypy-typing-asserts==0.1.1, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, typing-exten... (11 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:10:23.7079563Z 05:10:23.70 [INFO] Completed: Run Pytest - src/python/pants/option/option_value_container_test.py:tests (35.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:25.1538564Z 05:10:25.15 [INFO] Completed: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, mypy-typing-asserts==0.1.1, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, typing-exten... (11 characters truncated) (1.4s)
+tests	UNKNOWN STEP	2026-12-07T05:10:27.2397518Z 05:10:27.23 [INFO] Completed: Run Pytest - src/python/pants/jvm/resolve/coursier_fetch_filter_test.py:tests (38.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:29.4566394Z 05:10:29.45 [INFO] Completed: Run Pytest - src/python/pants/option/options_fingerprinter_test.py:tests (41.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:32.8186686Z 05:10:32.81 [INFO] Completed: Run Pytest - src/python/pants/source/filespec_test.py:tests (44.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:34.2968580Z 05:10:34.29 [INFO] Completed: Run Pytest - src/python/pants/jvm/shading/rules_test.py:tests (46.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:35.8198288Z 05:10:35.81 [INFO] Completed: Run Pytest - src/python/pants/source/source_root_test.py:tests (47.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:41.1258486Z 05:10:41.12 [INFO] Completed: Run Pytest - src/python/pants/jvm/jar_tool/jar_tool_test.py:tests (52.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:55.4197867Z 05:10:55.41 [INFO] Completed: Run Pytest - src/python/pants/jvm/package/deploy_jar_test.py:tests (1m 7.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:10:58.6855745Z 05:10:58.68 [INFO] Completed: Run Pytest - src/python/pants/jvm/package/war_test.py:tests (1m 10.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:13.7288622Z 05:12:13.72 [INFO] Completed: Run Pytest - src/python/pants/vcs/changed_integration_test.py:tests (2m 27.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:15.2745505Z 05:12:15.27 [INFO] Completed: Run Pytest - src/python/pants/jvm/util_rules_test.py:tests (2m 26.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:17.9350791Z 05:12:17.93 [INFO] Completed: Run Pytest - src/python/pants/jvm/target_types_test.py:tests (2m 29.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:20.8195280Z 05:12:20.81 [INFO] Completed: Run Pytest - src/python/pants/jvm/strip_jar/strip_jar_test.py:tests (2m 32.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:23.1290694Z 05:12:23.12 [INFO] Completed: Run Pytest - src/python/pants/jvm/resolve/jvm_tool_test.py:tests (2m 34.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:26.5410982Z 05:12:26.54 [INFO] Completed: Run Pytest - src/python/pants/pantsd/service/store_gc_service_test.py:tests (2m 38.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:12:33.3478367Z 05:12:33.34 [INFO] Completed: Run Pytest - src/python/pants/jvm/shading/rules_integration_test.py:tests (2m 45.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:13:46.5456372Z 05:13:46.54 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:13:46.5456858Z   73.2s	Run Pytest for src/python/pants/jvm/resolve/coursier_fetch_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:14:16.5698411Z 05:14:16.56 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:14:16.5698894Z   103.2s	Run Pytest for src/python/pants/jvm/resolve/coursier_fetch_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:14:41.0377936Z 05:14:41.03 [INFO] Completed: Run Pytest - src/python/pants/jvm/resolve/coursier_fetch_integration_test.py:tests (4m 52.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:14:46.8559392Z 05:14:46.85 [INFO] Completed: Run Pytest - src/python/pants/jvm/goals/lockfile_test.py:tests (4m 58.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:14:50.6411380Z 05:14:50.64 [INFO] Completed: Run Pytest - src/python/pants/jvm/resolve/coursier_fetch_test.py:tests (5m 2.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:16.6253286Z 05:15:16.62 [INFO] Completed: Run Pytest - src/python/pants/jvm/jar_tool/jar_tool_integration_test.py:tests (5m 28.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:20.8298387Z 05:15:20.82 [INFO] Completed: Run Pytest - src/python/pants/ng/source_partition_test.py:tests (5m 32.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:30.8670178Z 05:15:30.86 [INFO] Completed: Run Pytest - src/python/pants/jvm/dependency_inference/artifact_mapper_test.py:tests (5m 42.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:35.3128814Z 05:15:35.31 [INFO] Starting: Building 15 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, chevron==0.14.0, ijson==3.4.0.post0, node-semver==0.9.0, opentelemet... (262 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:15:35.3129881Z 05:15:35.31 [INFO] Completed: Run Pytest - src/python/pants/jvm/dependency_inference/java_scala_interop_test.py:tests (5m 47.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:36.2487876Z 05:15:36.24 [INFO] Completed: Building 15 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, chevron==0.14.0, ijson==3.4.0.post0, node-semver==0.9.0, opentelemet... (262 characters truncated) (0.9s)
+tests	UNKNOWN STEP	2026-12-07T05:15:39.9175009Z 05:15:39.91 [INFO] Completed: Run Pytest - src/python/pants/jvm/resources_test.py:tests (5m 51.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:15:42.6755520Z 05:15:42.67 [INFO] Completed: Run Pytest - src/python/pants/jvm/subsystems_test.py:tests (5m 54.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:16:02.6093531Z 05:16:02.60 [INFO] Completed: Run Pytest - src/python/pants/jvm/test/junit_test.py:tests (6m 14.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:16:11.8847613Z 05:16:11.88 [INFO] Completed: Run Pytest - src/python/pants/jvm/jdk_rules_test.py:tests (6m 22.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:16:16.6997468Z 05:16:16.69 [INFO] Completed: Run Pytest - src/python/pants/util/docutil_integration_test.py:tests (6m 28.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:16:49.4180319Z 05:16:49.41 [INFO] Completed: Run Pytest - src/python/pants/jvm/run_integration_test.py:tests (7m 0.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:18:16.7814886Z 05:18:16.78 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:18:16.7815227Z   87.4s	Run Pytest for src/python/pants/pantsd/pantsd_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:18:46.8066412Z 05:18:46.80 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:18:46.8066857Z   117.4s	Run Pytest for src/python/pants/pantsd/pantsd_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:19:16.8358431Z 05:19:16.83 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:19:16.8358868Z   147.4s	Run Pytest for src/python/pants/pantsd/pantsd_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:19:46.8837580Z 05:19:46.88 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:19:46.8838065Z   177.5s	Run Pytest for src/python/pants/pantsd/pantsd_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:20:16.9045770Z 05:20:16.90 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:20:16.9046268Z   207.5s	Run Pytest for src/python/pants/pantsd/pantsd_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:20:17.3394586Z 05:20:17.33 [INFO] Completed: Run Pytest - src/python/pants/pantsd/pantsd_integration_test.py:tests (10m 29.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:20:32.5855717Z 05:20:32.58 [INFO] Starting: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, chevron==0.14.0, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-tom... (43 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:20:32.5860346Z 05:20:32.58 [INFO] Completed: Run Pytest - src/python/pants/option/options_integration_test.py:tests (10m 44.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:20:33.4292958Z 05:20:33.42 [INFO] Completed: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, chevron==0.14.0, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-tom... (43 characters truncated) (0.8s)
+tests	UNKNOWN STEP	2026-12-07T05:20:34.7407988Z 05:20:34.74 [INFO] Completed: Run Pytest - src/python/pants/init/util_test.py:tests (10m 45.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:20:37.5877572Z 05:20:37.58 [INFO] Completed: Run Pytest - src/python/pants/init/logging_test.py:tests (10m 45.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:20:41.2591319Z 05:20:41.25 [INFO] Completed: Run Pytest - src/python/pants/init/logging_integration_test.py:tests (10m 48.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:21:46.9768317Z 05:21:46.97 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:21:46.9768608Z   65.7s	Run Pytest for src/python/pants/init/load_backends_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:22:17.0100138Z 05:22:17.00 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:22:17.0100696Z   95.8s	Run Pytest for src/python/pants/init/load_backends_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:22:47.0419000Z 05:22:47.04 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:22:47.0419293Z   125.8s	Run Pytest for src/python/pants/init/load_backends_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:23:17.0570451Z 05:23:17.05 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:23:17.0571183Z   155.8s	Run Pytest for src/python/pants/init/load_backends_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:23:47.0747123Z 05:23:47.07 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:23:47.0747574Z   185.8s	Run Pytest for src/python/pants/init/load_backends_integration_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:23:50.0166501Z 05:23:50.01 [INFO] Completed: Run Pytest - src/python/pants/init/load_backends_integration_test.py:tests (13m 56.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:23:57.3920957Z 05:23:57.39 [INFO] Completed: Run Pytest - src/python/pants/init/extension_loader_test.py:tests (14m 2.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:01.1437497Z 05:24:01.14 [INFO] Completed: Run Pytest - src/python/pants/help/help_tools_test.py:tests (14m 5.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:04.6259605Z 05:24:04.62 [INFO] Completed: Run Pytest - src/python/pants/help/help_matches_test.py:tests (14m 7.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:33.6067264Z 05:24:33.60 [INFO] Completed: Run Pytest - src/python/pants/help/help_integration_test.py:integration (14m 34.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:35.7334025Z 05:24:35.73 [INFO] Completed: Run Pytest - src/python/pants/help/help_formatter_test.py:tests (14m 33.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:50.3205702Z 05:24:50.32 [INFO] Starting: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, freezegun==1.5.5, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-to... (44 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:24:50.3209401Z 05:24:50.32 [INFO] Completed: Run Pytest - src/python/pants/goal/stats_aggregator_integration_test.py:integration (14m 45.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:24:51.5074505Z 05:24:51.50 [INFO] Completed: Building 7 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, freezegun==1.5.5, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-to... (44 characters truncated) (1.2s)
+tests	UNKNOWN STEP	2026-12-07T05:25:05.7900816Z 05:25:05.78 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:25:05.7905804Z 05:25:05.79 [INFO] Completed: Run Pytest - src/python/pants/goal/completion_integration_test.py:integration (14m 58.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:25:07.1422339Z 05:25:07.14 [INFO] Completed: Building pytest_runner.pex (1.4s)
+tests	UNKNOWN STEP	2026-12-07T05:25:07.1423021Z 05:25:07.14 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:25:08.4609013Z 05:25:08.46 [INFO] Completed: Building pytest_runner.pex (1.3s)
+tests	UNKNOWN STEP	2026-12-07T05:25:10.2221951Z 05:25:10.22 [INFO] Completed: Run Pytest - src/python/pants/fs/fs_test.py:tests (14m 59.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:25:12.7696705Z 05:25:12.76 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/buildbarn_integration_tests/docker_tunnel_test.py:tests (15m 1.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:25:14.8016427Z 05:25:14.80 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:25:14.8021963Z 05:25:14.80 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_test.py:tests (15m 1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:25:16.4340152Z 05:25:16.43 [INFO] Completed: Building pytest_runner.pex (1.6s)
+tests	UNKNOWN STEP	2026-12-07T05:25:16.4340505Z 05:25:16.43 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:25:17.6768891Z 05:25:17.67 [INFO] Completed: Building pytest_runner.pex (1.2s)
+tests	UNKNOWN STEP	2026-12-07T05:25:47.3418191Z 05:25:47.34 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_execution_integration_test.py:tests (15m 30.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:20.7443191Z 05:26:20.74 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_cache_integration_test.py:tests (16m 3.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:23.7683054Z 05:26:23.76 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/target_adapter_test.py:tests (16m 5.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:26.9699517Z 05:26:26.96 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/synthetic_targets_test.py:tests (16m 6.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:30.4964769Z 05:26:30.49 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/specs_rules_test.py:tests (16m 8.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:35.0119854Z 05:26:35.01 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:26:35.0174694Z 05:26:35.01 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/scheduler_test.py:tests (16m 11.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:36.9927937Z 05:26:36.99 [INFO] Completed: Building pytest_runner.pex (2.0s)
+tests	UNKNOWN STEP	2026-12-07T05:26:49.3416103Z 05:26:49.34 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/scheduler_integration_test.py:tests (16m 22.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:26:51.7666386Z 05:26:51.75 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/rule_visitor_test.py:tests (16m 22.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:40.6001745Z 05:27:40.59 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/remote_cache_integration_test.py:tests (17m 7.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:42.6804904Z 05:27:42.68 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/platform_rules_test.py:tests (17m 8.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:43.9791459Z 05:27:43.97 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/parser_test.py:tests (17m 8.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:45.2864953Z 05:27:45.28 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/parametrize_test.py:tests (17m 4.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:46.9235592Z 05:27:46.92 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/options_parsing_test.py:tests (16m 51.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:48.4309438Z 05:27:48.43 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/native_engine_test.py:tests (16m 49.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:50.9145203Z 05:27:50.91 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/mapper_test.py:tests (15m 37.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:27:56.4579705Z 05:27:56.45 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/graph_test.py:tests (15m 41.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:07.8102054Z 05:28:07.80 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/graph_integration_test.py:tests (15m 49.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:13.8350507Z 05:28:13.83 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/engine_test.py:tests (15m 53.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:21.2343445Z 05:28:21.23 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/engine_benchmarks_test.py:tests (15m 58.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:25.6179057Z 05:28:25.61 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/docker_test.py:tests (15m 59.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:27.6954426Z 05:28:27.69 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/dep_rules_test.py:tests (15m 54.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:30.1383504Z 05:28:30.13 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/defaults_test.py:tests (13m 49.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:33.5362971Z 05:28:33.53 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/build_files_test.py:tests (13m 46.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:41.5283750Z 05:28:41.52 [INFO] Completed: Run Pytest - src/python/pants/engine/internals/build_files_integration_test.py:tests (13m 50.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:43.7782257Z 05:28:43.77 [INFO] Completed: Run Pytest - src/python/pants/engine/unions_test.py:tests (13m 27.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:28:45.9533599Z 05:28:45.95 [INFO] Completed: Run Pytest - src/python/pants/engine/target_test.py:tests (13m 25.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:32.9035995Z 05:29:32.90 [INFO] Completed: Run Pytest - src/python/pants/engine/streaming_workunit_handler_integration_test.py:tests (14m 2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:34.7469868Z 05:29:34.74 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:29:34.7472221Z 05:29:34.74 [INFO] Completed: Run Pytest - src/python/pants/engine/rules_test.py:tests (13m 59.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:36.1663227Z 05:29:36.16 [INFO] Completed: Building pytest_runner.pex (1.4s)
+tests	UNKNOWN STEP	2026-12-07T05:29:39.0063561Z 05:29:39.00 [INFO] Completed: Run Pytest - src/python/pants/engine/process_test.py:tests (13m 59.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:40.3218315Z 05:29:40.32 [INFO] Completed: Run Pytest - src/python/pants/engine/platform_test.py:tests (13m 57.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:43.0810431Z 05:29:43.08 [INFO] Completed: Run Pytest - src/python/pants/engine/pants_lock_test.py:tests (13m 40.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:49.7099773Z 05:29:49.70 [INFO] Completed: Run Pytest - src/python/pants/engine/native_engine_logging_integration_test.py:tests (13m 37.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:29:51.1658196Z 05:29:51.16 [INFO] Completed: Run Pytest - src/python/pants/engine/goal_test.py:tests (13m 34.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:26.9376740Z 05:30:26.93 [INFO] Completed: Run Pytest - src/python/pants/engine/goal_integration_test.py:tests (13m 37.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:32.9883746Z 05:30:32.98 [INFO] Completed: Run Pytest - src/python/pants/engine/fs_test.py:tests (10m 15.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:35.1987833Z 05:30:35.19 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:30:35.1992088Z 05:30:35.19 [INFO] Completed: Run Pytest - src/python/pants/engine/environment_test.py:tests (10m 2.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:36.4659008Z 05:30:36.46 [INFO] Completed: Building pytest_runner.pex (1.3s)
+tests	UNKNOWN STEP	2026-12-07T05:30:36.4661161Z 05:30:36.46 [INFO] Starting: Building 8 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, requests[security]==2.32.5, toml==0.10.2... (87 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:30:37.3993361Z 05:30:37.39 [INFO] Completed: Building 8 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, requests[security]==2.32.5, toml==0.10.2... (87 characters truncated) (0.9s)
+tests	UNKNOWN STEP	2026-12-07T05:30:40.9542727Z 05:30:40.95 [INFO] Completed: Run Pytest - src/python/pants/engine/composite_process_test.py:tests (10m 3.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:43.3767613Z 05:30:43.37 [INFO] Completed: Run Pytest - src/python/pants/engine/collection_test.py:tests (10m 2.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:53.4425938Z 05:30:53.44 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/wrap_source_intergration_test.py:tests (7m 3.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:56.4947426Z 05:30:56.49 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/system_binaries_test.py:tests (6m 59.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:30:59.3812759Z 05:30:59.38 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/stripped_source_files_test.py:tests (6m 58.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:00.9830439Z 05:31:00.97 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/source_files_test.py:tests (6m 56.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:01.8592268Z 05:31:01.85 [INFO] Starting: Building build_backend.pex from resource://pants.backend.python.subsystems/setuptools.lock
+tests	UNKNOWN STEP	2026-12-07T05:31:01.8595922Z 05:31:01.85 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/sharding_test.py:tests (6m 28.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:02.8416535Z 05:31:02.84 [INFO] Completed: Building build_backend.pex from resource://pants.backend.python.subsystems/setuptools.lock (1.0s)
+tests	UNKNOWN STEP	2026-12-07T05:31:04.3081461Z 05:31:04.30 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/search_paths_test.py:tests (6m 28.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:05.8759432Z 05:31:05.87 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:31:05.8765953Z 05:31:05.87 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/partitions_test.py:tests (6m 15.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:07.2032617Z 05:31:07.20 [INFO] Completed: Building pytest_runner.pex (1.3s)
+tests	UNKNOWN STEP	2026-12-07T05:31:08.5944606Z 05:31:08.59 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/external_tool_test.py:tests (6m 2.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:09.9463069Z 05:31:09.94 [INFO] Completed: Run Pytest - src/python/pants/pantsd/process_manager_test.py:tests (21m 21.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:11.1546712Z 05:31:11.15 [INFO] Completed: Run Pytest - src/python/pants/pantsd/lock_test.py:tests (21m 22.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:11.9487146Z 05:31:11.94 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/distdir_test.py:tests (6m 1.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:13.7517616Z 05:31:13.75 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/config_files_test.py:tests (6m 1.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:16.0683114Z 05:31:16.06 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/asdf_test.py:tests (6m 1.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:20.3968680Z 05:31:20.39 [INFO] Completed: Run Pytest - src/python/pants/ng/subsystem_mypy_plugin_test.py:tests (21m 32.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:23.4835752Z 05:31:23.48 [INFO] Completed: Run Pytest - src/python/pants/jvm/bsp/compile_test.py:tests (21m 35.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:27.6747938Z 05:31:27.67 [INFO] Completed: Run Pytest - src/python/pants/jvm/bsp/dependencies_test.py:tests (21m 39.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:33.0071718Z 05:31:33.00 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/archive_test.py:tests (5m 45.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:35.2289192Z 05:31:35.22 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/adhoc_process_support_test.py:tests (5m 14.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:42.0291466Z 05:31:42.02 [INFO] Completed: Run Pytest - src/python/pants/core/util_rules/adhoc_binaries_test.py:tests (5m 18.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:44.5006867Z 05:31:44.50 [INFO] Completed: Run Pytest - src/python/pants/core/subsystems/python_bootstrap_test.py:tests (5m 17.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:31:57.2652111Z 05:31:57.26 [INFO] Completed: Run Pytest - src/python/pants/core/goals/update_build_files_test.py:tests (5m 26.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:32:05.3740523Z 05:32:05.37 [INFO] Completed: Run Pytest - src/python/pants/core/goals/test_test.py:tests (5m 30.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:32:06.0611480Z 05:32:06.06 [INFO] Completed: Run Pytest - src/python/pants/option/option_types_test.py:tests (22m 17.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:32:22.7128145Z 05:32:22.71 [INFO] Completed: Run Pytest - src/python/pants/core/goals/test_integration_test.py:integration (5m 33.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:32:25.3837923Z 05:32:25.38 [INFO] Completed: Run Pytest - src/python/pants/core/goals/tailor_test.py:tests (5m 33.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:32:27.4095110Z 05:32:27.40 [INFO] Completed: Run Pytest - src/python/pants/core/goals/run_test.py:tests (4m 46.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:02.1106125Z 05:33:02.11 [INFO] Completed: Run Pytest - src/python/pants/core/goals/run_integration_test.py:integration (5m 19.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:03.7896454Z 05:33:03.78 [INFO] Completed: Run Pytest - src/python/pants/core/goals/repl_test.py:tests (5m 19.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:07.7610110Z 05:33:07.76 [INFO] Completed: Run Pytest - src/python/pants/core/goals/publish_test.py:tests (5m 22.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:10.4439045Z 05:33:10.44 [INFO] Completed: Run Pytest - src/python/pants/core/goals/package_test.py:tests (5m 23.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:12.6610603Z 05:33:12.66 [INFO] Completed: Run Pytest - src/python/pants/core/goals/multi_tool_goal_helper_test.py:tests (5m 24.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:15.3655813Z 05:33:15.36 [INFO] Completed: Run Pytest - src/python/pants/core/goals/lint_test.py:tests (5m 24.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:17.2283140Z 05:33:17.22 [INFO] Completed: Run Pytest - src/python/pants/core/goals/generate_snapshots_test.py:tests (5m 20.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:19.9992823Z 05:33:19.99 [INFO] Completed: Run Pytest - src/python/pants/core/goals/generate_lockfiles_test.py:tests (5m 12.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:38.1781803Z 05:33:38.17 [INFO] Completed: Run Pytest - src/python/pants/core/goals/fmt_integration_test.py:integration (5m 24.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:33:42.6702591Z 05:33:42.67 [INFO] Completed: Run Pytest - src/python/pants/core/goals/fix_test.py:tests (5m 21.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:13.0324516Z 05:34:13.03 [INFO] Completed: Run Pytest - src/python/pants/core/goals/fix_integration_test.py:integration (5m 47.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:14.5705852Z 05:34:14.57 [INFO] Completed: Run Pytest - src/python/pants/core/goals/export_test.py:tests (5m 46.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:16.7674145Z 05:34:16.76 [INFO] Completed: Run Pytest - src/python/pants/core/goals/export_integration_test.py:integration (5m 46.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:20.1593582Z 05:34:20.15 [INFO] Completed: Run Pytest - src/python/pants/core/goals/deploy_test.py:tests (5m 46.6s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:22.2983147Z 05:34:22.29 [INFO] Completed: Run Pytest - src/python/pants/core/goals/check_test.py:tests (5m 40.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:25.2514776Z 05:34:25.25 [INFO] Completed: Run Pytest - src/python/pants/core/environments/rules_test.py:tests (5m 41.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:32.9662793Z 05:34:32.96 [INFO] Completed: Run Pytest - src/python/pants/core/environments/rules_integration_test.py:tests (5m 47.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:46.8961466Z 05:34:46.89 [INFO] Completed: Run Pytest - src/python/pants/core/target_types_test.py:tests (5m 14.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:50.6674675Z 05:34:50.66 [INFO] Completed: Run Pytest - src/python/pants/core/aliases_test.py:tests (5m 15.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:34:54.6433477Z 05:34:54.64 [INFO] Completed: Run Pytest - src/python/pants/init/options_initializer_test.py:tests (25m 3.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:23.5765992Z 05:35:23.57 [INFO] Completed: Run Pytest - src/python/pants/init/plugin_resolver_test.py:tests (25m 33.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:27.0104940Z 05:35:27.01 [INFO] Completed: Run Pytest - src/python/pants/option/global_options_test.py:tests (25m 38.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:31.1722607Z 05:35:31.17 [INFO] Completed: Run Pytest - src/python/pants/option/options_diff_test.py:tests (25m 42.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:33.6911343Z 05:35:33.69 [INFO] Completed: Run Pytest - src/python/pants/pantsd/pants_daemon_core_test.py:tests (25m 45.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:39.8990595Z 05:35:39.89 [INFO] Completed: Run Pytest - src/python/pants/build_graph/subproject_integration_test.py:tests (6m 0.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:40.6615772Z 05:35:40.66 [INFO] Completed: Run Pytest - src/python/pants/build_graph/build_file_aliases_test.py:tests (6m 0.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:41.8859413Z 05:35:41.88 [INFO] Completed: Run Pytest - src/python/pants/build_graph/build_configuration_test.py:tests (5m 58.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:42.7901670Z 05:35:42.78 [INFO] Completed: Run Pytest - src/python/pants/build_graph/address_test.py:tests (5m 53.1s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:35:44.7050040Z 05:35:44.70 [INFO] Completed: Run Pytest - src/python/pants/bsp/util_rules/targets_test.py:tests (5m 53.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:01.3025976Z 05:36:01.30 [INFO] Completed: Run Pytest - src/python/pants/bsp/protocol_test.py:tests (5m 34.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:07.8081453Z 05:36:07.80 [INFO] Completed: Run Pytest - src/python/pants/bin/local_pants_runner_integration_test.py:tests (5m 34.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:18.4263692Z 05:36:18.42 [INFO] Completed: Run Pytest - src/python/pants/bin/loader_integration_test.py:tests (5m 43.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:36.7121383Z 05:36:36.71 [INFO] Starting: Building pytest_runner.pex
+tests	UNKNOWN STEP	2026-12-07T05:36:36.7124537Z 05:36:36.71 [INFO] Completed: Run Pytest - src/python/pants/jvm/compile_test.py:tests (26m 47.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:38.2413321Z 05:36:38.24 [INFO] Completed: Building pytest_runner.pex (1.5s)
+tests	UNKNOWN STEP	2026-12-07T05:36:42.9241289Z 05:36:42.92 [INFO] Completed: Run Pytest - src/python/pants/bin/auxiliary_goal_integration_test.py:tests (6m 2.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:43.8153253Z 05:36:43.81 [INFO] Completed: Run Pytest - src/python/pants/base/specs_test.py:tests (6m 0.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:36:44.6990667Z 05:36:44.69 [INFO] Completed: Run Pytest - src/python/pants/base/specs_parser_test.py:tests (5m 51.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:37:15.4597406Z 05:37:15.45 [INFO] Completed: Run Pytest - src/python/pants/base/specs_integration_test.py:specs_integration_test (6m 19.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:37:29.3131375Z 05:37:29.31 [INFO] Starting: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, setproctitle==1.3.7, typi... (19 characters truncated)
+tests	UNKNOWN STEP	2026-12-07T05:37:29.3135517Z 05:37:29.31 [INFO] Completed: Run Pytest - src/python/pants/base/exiter_integration_test.py:exiter_integration_test (6m 29.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:37:30.4564319Z 05:37:30.45 [INFO] Completed: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, psutil==7.2.2, pytest!=7.1.0,!=7.1.1,<9,>=7, setproctitle==1.3.7, typi... (19 characters truncated) (1.1s)
+tests	UNKNOWN STEP	2026-12-07T05:37:59.1479539Z 05:37:59.14 [INFO] Completed: Run Pytest - src/python/pants/base/exception_sink_integration_test.py:exception_sink_integration_test (6m 57.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:00.1637659Z 05:38:00.16 [INFO] Completed: Run Pytest - src/python/pants/base/deprecated_test.py:tests (6m 55.9s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:01.0462214Z 05:38:01.04 [INFO] Completed: Run Pytest - src/python/pants/base/build_root_test.py:tests (6m 55.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:03.2278809Z 05:38:03.22 [INFO] Completed: Run Pytest - src/python/pants/goal/run_tracker_test.py:tests (27m 57.7s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:03.9672350Z 05:38:03.96 [INFO] Completed: Run Pytest - src/python/pants/base/build_environment_test.py:tests (6m 55.4s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:06.4390869Z 05:38:06.43 [INFO] Completed: Run Pytest - src/python/pants/backend/visibility/rule_types_test.py:tests (6m 56.5s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:08.4433522Z 05:38:08.44 [INFO] Completed: Run Pytest - src/python/pants/backend/visibility/lint_integration_test.py:tests (6m 57.3s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:09.9236555Z 05:38:09.92 [INFO] Completed: Run Pytest - src/python/pants/backend/visibility/glob_test.py:tests (6m 58.0s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:14.9188225Z 05:38:14.91 [INFO] Completed: Run Pytest - src/python/pants/backend/url_handlers/s3/integration_test.py:tests (7m 1.2s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:38:17.8689610Z 05:38:17.86 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/goals/tailor_test.py:tests (7m 1.8s) - succeeded.
+tests	UNKNOWN STEP	2026-12-07T05:39:18.0214974Z 05:39:18.01 [INFO] Long running tasks:
+tests	UNKNOWN STEP	2026-12-07T05:39:18.0230475Z   60.1s	Run Pytest for src/python/pants/backend/typescript/goals/check_test.py:tests
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9212793Z ##[error]The operation was canceled.
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9245921Z ##[group]Run if test -r /sys/fs/cgroup/memory.peak; then
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9246146Z ^[[36;1mif test -r /sys/fs/cgroup/memory.peak; then^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9246349Z ^[[36;1m  printf 'Tests peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9246574Z ^[[36;1m  cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9246735Z ^[[36;1mfi^[[0m
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9253461Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9253623Z env:
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9253728Z   PY: python3.14
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9253833Z   PANTS_PANTSD: false
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9253960Z   PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: 1
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9254111Z   HONEYCOMB_API_KEY: --DISABLED--
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9254248Z   PANTS_OPENTELEMETRY_ENABLED: False
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9254411Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9254643Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9254846Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9255032Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9255224Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9255666Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib:/opt/hostedtoolcache/Python/3.13.18/x64/lib:/opt/hostedtoolcache/Python/3.11.18/x64/lib:/opt/hostedtoolcache/Python/3.10.22/x64/lib:/opt/hostedtoolcache/Python/3.8.18/x64/lib
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9256063Z ##[endgroup]
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9370519Z Post job cleanup.
+tests	UNKNOWN STEP	2026-12-07T05:39:36.9992004Z [command]/usr/bin/git version
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0012325Z git version 2.56.0
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0031915Z Temporarily overriding HOME='/home/runner/_work/_temp/6bf49915-6f12-4df4-956a-604829571814' before making global git config changes
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0032535Z Adding repository directory to the temporary git global config as a safe directory
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0034494Z [command]/usr/bin/git config --global --add safe.directory /home/runner/_work/pants/pants
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0098741Z Removing SSH command configuration
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0103064Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0120502Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0217096Z Removing HTTP extra header
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0220401Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0235183Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0321841Z Removing includeIf entries pointing to credentials config files
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0326072Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0339889Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0516601Z Cleaning up orphan processes
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0594588Z Terminate orphan process: pid (335) (python)
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0610170Z Terminate orphan process: pid (457) (sandboxer)
+tests	UNKNOWN STEP	2026-12-07T05:39:37.0713356Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

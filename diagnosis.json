@@ -1,0 +1,27 @@
+{
+  "run": 47745014748,
+  "job": 146412194338,
+  "started": "2026-12-07T05:09:24Z",
+  "cancelled": "2026-12-07T05:39:40Z",
+  "durationSeconds": 1816,
+  "completedPytestTargets": 243,
+  "nonSucceeded": [],
+  "examples": [
+    [
+      "src/python/pants/init/plugin_resolver_test.py:tests",
+      "25m 33.1s",
+      "succeeded"
+    ],
+    [
+      "src/python/pants/jvm/compile_test.py:tests",
+      "26m 47.4s",
+      "succeeded"
+    ],
+    [
+      "src/python/pants/backend/typescript/goals/tailor_test.py:tests",
+      "7m 1.8s",
+      "succeeded"
+    ]
+  ],
+  "actualJobName": "tests (one job; base pull_request_target workflow)"
+}

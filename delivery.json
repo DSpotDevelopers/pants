@@ -1,0 +1,29 @@
+{
+  "queueItem": 306,
+  "todo": "TODO-8565",
+  "pr": "https://github.com/DSpotDevelopers/pants/pull/70",
+  "head": "fbe10bb9b089ae7b44a927650940c299da26b315",
+  "repair": "aa27e81f9",
+  "base": "9ed8916ce8bf291382ff9a960a758d4b88c8c89f",
+  "selectionBefore": 515,
+  "selectionAfter": 6,
+  "localTests": 17,
+  "previousJobSeconds": 1816,
+  "newHostedChecks": {
+    "source": "success",
+    "build": "queued",
+    "tests": "not started",
+    "result": "pending"
+  },
+  "stackFollowup": "Retarget #42 after #70 merges; reapply and qualify compiler declarations in adopting child; then #46. Neither branch touched.",
+  "originVerified": true,
+  "newHostedTestDurationSeconds": null,
+  "lint": "all targeted linters and visibility passed",
+  "whitespace": "pass",
+  "shellSyntax": "pass",
+  "diskAllocatedBytes": 23410282496,
+  "diskGiB": 21.803,
+  "cleanup": "owned regenerable caches and borrowed ignored native artifacts removed after process-reference proof; source clean and published",
+  "evidenceBranch": "evidence/todo-8565-queue-306",
+  "selectionNote": "selection-green.txt was an intermediate uncommitted measurement: Pants unions committed and working-tree changes; selection-head.txt is the committed repair and contains six targets."
+}

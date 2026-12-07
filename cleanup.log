@@ -1,0 +1,70 @@
+[
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/xdg-cache/nce",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/xdg-cache/pants/lmdb_store",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/xdg-cache/pants/named_caches/pex_root",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/.cache/pex",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/native_client",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/sandboxer",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/pants_lock",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/engine/internals/native_engine.so",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/engine/internals/native_engine.so.metadata",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsXHoCa2",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsokyfBs",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputswEnVOu",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsjCbe5s",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputs86YY6k",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsViEM3x",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsguLu2M",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/jobs/codex-b-r1-20261008/cache-disk/tmp/immutable_inputsaETOXN",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  }
+]

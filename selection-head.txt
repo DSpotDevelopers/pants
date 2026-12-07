@@ -1,0 +1,6 @@
+.github/workflows/tests/dspot_nightly_test.py
+.github/workflows/tests/dspot_pants_trust_test.py
+.github/workflows/tests/dspot_release_build_test.py
+.github/workflows/tests/dspot_test_interpreters_test.py
+.github/workflows/tests/dspot_venv_identity_test.py
+build-support/bin/dspot_relocate_python_test.py:py_tests

@@ -1,0 +1,34 @@
+15:59:03.56 [INFO] Using sandboxer socket path /jobs/codex-b-r1-20261008/cache-disk/tmp/run/pants/18130415319bd55b/sandboxer-138198-0.sock
+16:00:14.21 [INFO] Completed: Fix deprecated field names (0.0s) - build-deprecations-fixer made no changes.
+16:00:14.21 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+16:00:14.21 [INFO] Completed: Fix deprecated target type names (0.0s) - build-deprecations-fixer made no changes.
+16:00:17.93 [INFO] Completed: Check for visibility rule violations (3.7s) - visibility succeeded.
+16:00:17.93 [INFO] Starting: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4
+16:00:17.93 [INFO] Completed: Format with shfmt (3.7s) - shfmt made no changes.
+16:00:22.77 [INFO] Completed: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4 (4.8s)
+16:00:22.77 [INFO] Starting: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock
+16:00:26.46 [INFO] Completed: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock (3.7s)
+16:00:27.38 [INFO] Completed: Lint with Shellcheck (13.2s) - shellcheck succeeded.
+16:00:27.85 [INFO] Completed: Lint with Flake8 (13.6s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+16:00:28.60 [INFO] Completed: Fix with Autoflake (14.4s) - autoflake made no changes.
+16:00:28.63 [INFO] Completed: Format with Ruff (14.4s) - ruff made no changes.
+16:00:28.65 [INFO] Completed: Format with `ruff format` (14.4s) - ruff format made no changes.
+16:00:28.67 [INFO] Completed: Lint with `ruff check` (14.5s) - ruff check succeeded.
+All checks passed!
+
+
+
+
+✓ autoflake succeeded.
+✓ build-deprecations-fixer succeeded.
+✓ flake8 succeeded.
+✓ preamble succeeded.
+✓ ruff succeeded.
+✓ ruff check succeeded.
+✓ ruff format succeeded.
+✓ shellcheck succeeded.
+✓ shfmt succeeded.
+✓ visibility succeeded.

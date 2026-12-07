@@ -1,0 +1,28 @@
+Mechanism fix: keep standalone interpreter extraction from selecting the entire Pants core and its dependents; prerequisite of #42.
+
+## 1. Why
+
+Company pipeline changes need the interpreter prerequisite to qualify before the stacked release can land. The interpreter extraction also changed the root Python BUILD definition to configure a wheel compiler that its child change will use. Pants correctly treated that shared definition as changed, selecting 515 Python test targets for one serial job. In run 47745014748, 243 targets completed successfully before the job was cancelled after 30 minutes 16 seconds. Without narrowing the extraction to its actual responsibility, the bottom of the stack continues blocking delivery.
+
+## 2. What changes
+
+- Retain the standalone installer, immutable sysconfig relocation and development-cache identity keyed by the real interpreter installation.
+- Return the wheel compiler configuration, release build and root Python BUILD definition to the maintained base. The child that adopts the installer owns that compiler configuration.
+- Keep the existing changed-since/direct-dependent CI command and its limits. The final source change selects six Python test targets instead of 515.
+- Removed: the wheel-definition data target and its structural assertion, the eight-shard workflow and its test, and the resolver fixture packaging rewrite. No timeout, skip, selection filter, retry, new source root or custom plugin is introduced.
+
+## 3. How it is tested
+
+- Failing first: run 47745014748, tests job 146412194338, completes 243 pytest targets successfully but is cancelled at its unchanged 30-minute limit; start 05:09:24Z, finish 05:39:40Z. Local stock Pants changed-target listing on the previous head selects 515 Python tests.
+- Then passing: the same changed-since/direct-dependent selection on the committed repair selects six targets. All six run locally through Pants: 17 tests pass, covering two real Python installations and one alias, relocation and refusal of unexpected metadata, and the existing workflow contracts. Targeted Pants lint, shell syntax and whitespace checks are recorded in the delivery evidence.
+- Local command: `pants --no-pantsd --rule-threads-core=2 --process-execution-local-parallelism=1 test .github/workflows/tests:: build-support/bin/dspot_relocate_python_test.py --test-output=all`. Selection: `pants --changed-since=origin/dspot/2.33.2-patched --changed-dependents=direct --filter-target-type=python_test list`.
+- Local Pants is the installed 2.33.2+dspot.25 engine with its bundled Python 3.14; developer-only pants_explorer.server and internal_plugins.test_lockfile_fixtures backends are disabled for these independent bootstrap tests because their optional fastapi/pytest dependencies are absent locally. Hosted CI must confirm the complete source-configured selection and fresh release build. No broad suite was run locally.
+- Live surface: none; no service, production checkout or company record is touched. New-head hosted duration and checks are pending the single push; no passing hosted result is claimed.
+
+## 4. Risks and what is still unproven
+
+The installer is extracted here and adopted by #42. When the Change Desk retargets that child after this merges, its author must reapply and qualify the wheel CC/LDSHARED declarations and matching compiler exports as part of adoption; an ancestor-only version of those declarations can be lost when syncing this repair. Neither #42 nor #46's branch was modified. Current-head hosted CI, compiler adoption and live use remain unproven. Revert the repair commit to restore the previous extraction scope; never merge this PR without green qualification.
+
+## 5. Rules it touches
+
+PANTS: aligned. Bootstrap tests use stock Pants, plain imports and existing declarations; the actual extraction and its direct dependents remain selected. No CI job, runner size, timeout, retry, skip, allow-list, debt record or production setting is added or changed in the final PR diff. ARCHITECTURE: no company workflows or stores are changed. The root cause removed is unrelated wheel packaging in a bootstrap prerequisite, together with the workarounds that expansion required.

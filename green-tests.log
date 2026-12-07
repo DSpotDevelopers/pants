@@ -1,0 +1,91 @@
+15:57:29.90 [INFO] Using sandboxer socket path /jobs/codex-b-r1-20261008/cache-disk/tmp/run/pants/18130415319bd55b/sandboxer-136809-0.sock
+15:57:37.12 [INFO] Starting: Building 1 requirement for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: pytest!=7.1.0,!=7.1.1,<9,>=7
+15:57:44.32 [INFO] Completed: Building 1 requirement for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: pytest!=7.1.0,!=7.1.1,<9,>=7 (7.2s)
+15:57:44.32 [INFO] Starting: Building 8 requirements for pytest.pex from the 3rdparty/python/pytest.lock resolve: ipdb, pygments, pytest-asyncio, pytest-cov==6.2.1, pytest-html, pytest-icdiff, pytest-xdist==3.8.0, pytest==8.4.1
+15:58:00.36 [INFO] Completed: Building 8 requirements for pytest.pex from the 3rdparty/python/pytest.lock resolve: ipdb, pygments, pytest-asyncio, pytest-cov==6.2.1, pytest-html, pytest-icdiff, pytest-xdist==3.8.0, pytest==8.4.1 (16.0s)
+15:58:00.39 [INFO] Starting: Building 3 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, types-PyYAML==6.0.12.20250915
+15:58:03.98 [INFO] Completed: Building 3 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, types-PyYAML==6.0.12.20250915 (3.6s)
+15:58:03.98 [INFO] Starting: Building local_dists.pex
+15:58:06.22 [INFO] Completed: Building local_dists.pex (2.2s)
+15:58:06.25 [INFO] Starting: Building pytest_runner.pex
+15:58:12.37 [INFO] Completed: Building pytest_runner.pex (6.1s)
+15:58:12.37 [INFO] Starting: Building pytest_runner.pex
+15:58:16.27 [INFO] Completed: Building pytest_runner.pex (3.9s)
+15:58:18.55 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_pants_trust_test.py (48.0s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 4 items
+
+.github/workflows/tests/dspot_pants_trust_test.py::test_the_source_job_admits_the_workers_app_by_its_exact_login PASSED [ 25%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_trusted_associations_are_kept PASSED [ 50%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_no_other_bot_and_no_pattern_is_trusted PASSED [ 75%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_only_the_source_job_reads_the_author_and_every_other_job_needs_it PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_pants_trust_test.py.xml -
+============================== 4 passed in 0.30s ===============================
+
+
+15:58:19.49 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_nightly_test.py (48.9s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 6 items
+
+.github/workflows/tests/dspot_nightly_test.py::test_it_runs_once_a_day_and_on_demand_never_on_a_pull_request PASSED [ 16%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_runs_on_the_tests_jobs_own_runner_class PASSED [ 33%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_installs_at_least_what_the_tests_job_installs PASSED [ 50%]
+.github/workflows/tests/dspot_nightly_test.py::test_MUST_FIRE_a_tests_job_installer_the_nightly_lacks_is_named PASSED [ 66%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_installs_the_jdk_and_interpreters_the_whole_scope_needs PASSED [ 83%]
+.github/workflows/tests/dspot_nightly_test.py::test_MUST_FIRE_it_tests_every_target_of_the_qualified_scope_not_a_change PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_nightly_test.py.xml -
+============================== 6 passed in 0.14s ===============================
+
+
+15:58:20.32 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_test_interpreters_test.py (49.7s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 1 item
+
+.github/workflows/tests/dspot_test_interpreters_test.py::test_tests_job_installs_python_313_for_pytest_runner_cells PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_test_interpreters_test.py.xml -
+============================== 1 passed in 0.05s ===============================
+
+
+15:58:21.24 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_release_build_test.py (50.6s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 3 items
+
+.github/workflows/tests/dspot_release_build_test.py::test_the_build_job_builds_the_release_with_the_sources_script PASSED [ 33%]
+.github/workflows/tests/dspot_release_build_test.py::test_the_script_links_natives_against_the_floor_and_checks_the_wheel_and_pex PASSED [ 66%]
+.github/workflows/tests/dspot_release_build_test.py::test_the_wrappers_stay_outside_the_checkout_and_no_cached_engine_is_reused PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_release_build_test.py.xml -
+============================== 3 passed in 0.08s ===============================
+
+
+15:58:22.10 [INFO] Completed: Run Pytest - build-support/bin/dspot_relocate_python_test.py:py_tests (51.5s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 2 items
+
+build-support/bin/dspot_relocate_python_test.py::test_extension_build_paths_follow_the_published_interpreter PASSED [ 50%]
+build-support/bin/dspot_relocate_python_test.py::test_an_unexpected_archive_configuration_refuses_publication PASSED [100%]
+
+- generated xml file: build-support.bin.dspot_relocate_python_test.py.py_tests.xml -
+============================== 2 passed in 0.03s ===============================
+
+
+15:58:23.25 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_venv_identity_test.py (52.7s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 1 item
+
+.github/workflows/tests/dspot_venv_identity_test.py::test_venv_identity_follows_the_real_interpreter PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_venv_identity_test.py.xml -
+============================== 1 passed in 0.36s ===============================
+
+
+
+✓ .github/workflows/tests/dspot_nightly_test.py succeeded in 0.93s.
+✓ .github/workflows/tests/dspot_pants_trust_test.py succeeded in 2.25s.
+✓ .github/workflows/tests/dspot_release_build_test.py succeeded in 0.90s.
+✓ .github/workflows/tests/dspot_test_interpreters_test.py succeeded in 0.82s.
+✓ .github/workflows/tests/dspot_venv_identity_test.py succeeded in 1.14s.
+✓ build-support/bin/dspot_relocate_python_test.py:py_tests succeeded in 0.85s.

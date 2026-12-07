@@ -1,0 +1,30 @@
+15:56:32.13 [INFO] Using sandboxer socket path /jobs/codex-b-r1-20261008/cache-disk/tmp/run/pants/18130415319bd55b/sandboxer-136191-0.sock
+15:56:40.09 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/jest_project/src/tests/index.test.js:
+
+  * @jest/globals
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+15:56:40.09 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/mocha_project/src/tests/index.test.mjs:
+
+  * assert
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+15:57:03.66 [INFO] Filesystem changed during run: retrying `@rule(pants.backend.project_info.dependents.map_addresses_to_dependents())` in 500ms...
+15:57:03.87 [INFO] Filesystem changed during run: retrying `@rule(pants.vcs.changed.find_changed_owners())` in 500ms...
+15:57:06.39 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/mocha_project/src/tests/index.test.mjs:
+
+  * assert
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+15:57:06.39 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/jest_project/src/tests/index.test.js:
+
+  * @jest/globals
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+15:58:03.83 [WARN] DEPRECATED: using `filter` as a goal is scheduled to be removed in version 3.0.0.dev0.
+
+You can now specify `filter` arguments with any goal, e.g. `pants --filter-target-type=python_test test ::`.
+
+This means that the `filter` goal is now identical to `list`. For example, rather than `pants filter --target-type=python_test ::`, use `pants --filter-target-type=python_test list ::`.
+
+Often, the `filter` goal was combined with `xargs` to build pipelines of commands. You can often now simplify those to a single command. Rather than `pants filter --target-type=python_test filter :: | xargs pants test`, simply use `pants --filter-target-type=python_test test ::`.

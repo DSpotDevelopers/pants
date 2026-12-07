@@ -1,0 +1,11 @@
+15:58:28.17 [INFO] Using sandboxer socket path /jobs/codex-b-r1-20261008/cache-disk/tmp/run/pants/18130415319bd55b/sandboxer-138065-0.sock
+15:58:35.39 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/jest_project/src/tests/index.test.js:
+
+  * @jest/globals
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
+15:58:35.60 [WARN] Pants cannot infer owners for the following imports in the target src/python/pants/backend/javascript/goals/test_resources/mocha_project/src/tests/index.test.mjs:
+
+  * assert
+
+If you do not expect an import to be inferable, add `// pants: no-infer-dep` to the import line. Otherwise, see https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#import-errors-and-missing-dependencies for common problems.
