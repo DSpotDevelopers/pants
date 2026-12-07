@@ -368,6 +368,91 @@ def given_request_for(*js_test: Target, package: Target) -> JSTestRequest.Batch:
     )
 
 
+@pytest.mark.parametrize("package_dir", ["", "project", "project/packages/browser"])
+@pytest.mark.parametrize("report", [False, True])
+@pytest.mark.parametrize("passing", [False, True])
+def test_test_reports_preserve_nested_outputs(
+    package_dir: str, report: bool, passing: bool
+) -> None:
+    runner = _new_rule_runner()
+    runner.set_options(
+        [
+            "--nodejs-package-manager=pnpm",
+            "--nodejs-package-managers={'pnpm': '9.15.4'}",
+            f"--test-report={report}",
+            "--test-use-coverage",
+        ],
+        env_inherit={"PATH"},
+    )
+    prefix = f"{package_dir}/" if package_dir else ""
+    workspace = package_dir.endswith("/packages/browser")
+    project_prefix = "project/" if workspace else prefix
+    files = {
+        f"{prefix}BUILD": textwrap.dedent(
+            """\
+            package_json(name='package', scripts=[node_test_script(
+                report_args=['--reports'],
+                report_output_files=['result.xml'],
+                report_output_directories=['evidence', 'absent'],
+                coverage_args=['--coverage'],
+                coverage_output_files=['coverage.json'],
+            )])
+            javascript_tests(name='tests')
+            """
+        ),
+        f"{prefix}package.json": json.dumps(
+            {"name": "browser", "version": "1.0.0", "scripts": {"test": "node"}}
+        ),
+        f"{project_prefix}pnpm-lock.yaml": "lockfileVersion: '9.0'\nsettings:\n"
+        "  autoInstallPeers: true\n  excludeLinksFromLockfile: false\n"
+        "importers:\n  .: {}\n" + ("  packages/browser: {}\n" if workspace else ""),
+        f"{prefix}browser.test.js": """const fs = require('node:fs');
+        if (process.argv.includes('--coverage')) fs.writeFileSync('coverage.json', '{}');
+        if (process.argv.includes('--reports')) {
+            fs.mkdirSync('evidence/nested', { recursive: true });
+            fs.writeFileSync('result.xml', '<testsuite/>');
+            fs.writeFileSync('evidence/nested/trace.zip', Buffer.from([0, 80, 75, 255]));
+            fs.writeFileSync('evidence/nested/screenshot.png', Buffer.from([137, 80, 78, 71]));
+        }
+        console.log('reports=' + process.argv.includes('--reports'));
+        process.exit(PASSING ? 0 : 1);
+        """.replace("PASSING", str(passing).lower()),
+    }
+    if workspace:
+        files.update(
+            {
+                "project/BUILD": "package_json()",
+                "project/package.json": json.dumps(
+                    {"name": "root", "version": "1.0.0", "workspaces": ["packages/*"]}
+                ),
+                "project/pnpm-workspace.yaml": "packages:\n  - packages/*\n",
+            }
+        )
+    runner.write_files(files)
+    target = runner.get_target(
+        Address(package_dir, target_name="tests", relative_file_path="browser.test.js")
+    )
+    package = runner.get_target(
+        Address(package_dir, target_name="package", generated_name="browser")
+    )
+    result = runner.request(TestResult, [given_request_for(target, package=package)])
+    assert result.exit_code == (0 if passing else 1), result.stdout_bytes + result.stderr_bytes
+    assert f"reports={str(report).lower()}".encode() in result.stdout_bytes
+    assert result.coverage_data
+    coverage_path = "packages/browser/coverage.json" if workspace else "coverage.json"
+    assert cast(JSCoverageData, result.coverage_data).snapshot.files == (coverage_path,)
+    if report:
+        assert result.xml_results
+        runner.write_digest(result.xml_results.digest)
+        output = Path(runner.build_root, result.path_safe_description)
+        assert (output / "result.xml").read_bytes() == b"<testsuite/>"
+        assert (output / "evidence/nested/trace.zip").read_bytes() == bytes([0, 80, 75, 255])
+        assert (output / "evidence/nested/screenshot.png").read_bytes() == bytes([137, 80, 78, 71])
+        assert len(result.xml_results.files) == 3
+    else:
+        assert result.xml_results is None
+
+
 def test_workspace_tests_run_only_selected_files_and_refresh_between_sessions() -> None:
     runner = RuleRunner(
         rules=[
