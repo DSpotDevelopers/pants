@@ -12,6 +12,9 @@ native file of its wheel or PEX needs a newer glibc.
 from __future__ import annotations
 
 import ast
+import os
+import subprocess
+import tarfile
 from pathlib import Path
 
 import yaml
@@ -66,3 +69,133 @@ def test_the_wrappers_stay_outside_the_checkout_and_no_cached_engine_is_reused()
     assert 'wrappers="${RUNNER_TEMP:?' in script
     assert "build-support/bin/rust/glibc" not in script
     assert 'rm -rf "${HOME}/.cache/pants/native_code"' in script
+
+
+def test_native_archive_keeps_its_exact_run_and_executable_modes(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    store.mkdir()
+    aws = tmp_path / "aws"
+    aws.write_text(
+        "#!/bin/bash\nset -eu\n"
+        'while [[ "$1" != s3 && "$1" != s3api ]]; do shift; done\n'
+        'if [[ "$1" == s3api ]]; then\n'
+        '  shift 2; bucket=""; prefix=""; output=""\n'
+        '  while (( $# )); do case "$1" in --bucket) bucket="$2";; --prefix) prefix="$2";; --output) output="$2";; esac; shift 2; done\n'
+        # Text output applies JMESPath once per page; it must not be used for a global newest key.
+        '  [[ "$output" == json ]] || exit 1\n'
+        '  find "$STORE/$bucket/$prefix" -name "*.tar.gz" 2>/dev/null | sort | tail -1 | sed "s|$STORE/$bucket/||" | jq -Rsc \'split("\\n")[0] | select(length > 0)\'\n'
+        "  exit 0\nfi\nshift 2\n"
+        'src="$1"; dst="$2"\n'
+        'if [[ "$src" == s3://* ]]; then src="$STORE/${src#s3://}"; fi\n'
+        'if [[ "$dst" == s3://* ]]; then dst="$STORE/${dst#s3://}"; fi\n'
+        'mkdir -p "$(dirname "$dst")"\n'
+        'cp "$src" "$dst"\n'
+    )
+    aws.chmod(0o755)
+    env = dict(
+        os.environ,
+        HOME=str(tmp_path),
+        RUNNER_TEMP=str(tmp_path),
+        STORE=str(store),
+        CI_ARTIFACTS_AWS=str(aws),
+        CI_ARTIFACTS_S3_ACCESS_KEY_ID="fixture",
+        CI_ARTIFACTS_S3_SECRET_ACCESS_KEY="fixture",
+        GITHUB_REPOSITORY="DSpotDevelopers/pants",
+        EXPECTED_HEAD="a" * 40,
+        GITHUB_RUN_ID="123",
+        GITHUB_RUN_ATTEMPT="2",
+    )
+    script = SCRIPT.with_name("dspot_ci_store.sh").resolve()
+    native = tmp_path / "src/python/pants"
+    paths = [
+        "bin/native_client",
+        "bin/sandboxer",
+        "bin/pants_lock",
+        "engine/internals/native_engine.so",
+        "engine/internals/native_engine.so.metadata",
+    ]
+    for path in paths:
+        file = native / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(path)
+        file.chmod(0o755 if path.startswith("bin/") else 0o644)
+
+    def run(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            ["bash", str(script), *args], cwd=tmp_path, env=env, capture_output=True, text=True
+        )
+
+    result = run("put", "native")
+    assert result.returncode == 0, result.stderr
+    for path in paths:
+        (native / path).unlink()
+    result = run("get", "native")
+    assert result.returncode == 0, result.stderr
+    for path in paths:
+        assert (native / path).read_text() == path
+    assert (native / "bin/native_client").stat().st_mode & 0o111 == 0o111
+    assert (store / "ci-artifacts/pants" / ("a" * 40) / "123-2/native.tar.gz").is_file()
+    # A test-only rerun reads its successful producer's attempt; another head never matches.
+    env.update(GITHUB_RUN_ATTEMPT="3", CI_ARTIFACTS_RUN="123-2")
+    assert run("get", "native").returncode == 0
+    env["EXPECTED_HEAD"] = "b" * 40
+    assert run("get", "native").returncode != 0
+    env["EXPECTED_HEAD"] = "a" * 40
+    # A shortened/corrupt object must fail before extracting anything.
+    next(store.rglob("*.tar.gz")).write_bytes(b"corrupt")
+    (native / "bin/native_client").unlink()
+    assert run("get", "native").returncode != 0
+    assert not (native / "bin/native_client").exists()
+    # Save only Cargo's reusable inputs, never credentials or installed executables.
+    rust = tmp_path / "src/rust"
+    (rust / "target").mkdir(parents=True)
+    for path in (
+        rust / "Cargo.lock",
+        rust / "rust-toolchain",
+        rust / "target/object",
+        tmp_path / "build-support/bin/dspot_release_build.sh",
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("build input")
+    cargo = tmp_path / ".cargo"
+    cargo.mkdir()
+    (cargo / "credentials.toml").write_text("private")
+    assert run("restore-cache", "build").returncode == 0
+    assert run("save-cache", "build").returncode == 0
+    archive_path = next((store / "ci-artifacts/pants/cache").rglob("*.tar.gz"))
+    with tarfile.open(archive_path) as archive:
+        assert ".cargo/credentials.toml" not in archive.getnames()
+    (rust / "target/object").unlink()
+    assert run("restore-cache", "nightly").returncode == 0
+    assert not (rust / "target/object").exists(), "linker modes must not share a cache"
+    result = run("restore-cache", "build")
+    assert result.returncode == 0, result.stderr
+    assert (rust / "target/object").read_text() == "build input"
+    # Release payloads retain the same paths and bytes.
+    for path in ("dist/deploy/wheels/pants.whl", "dist/src.python.pants/pants-pex.pex"):
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(path)
+    assert run("put", "release").returncode == 0
+    release = next(store.rglob("release.tar.gz"))
+    with tarfile.open(release) as archive:
+        for path in ("dist/deploy/wheels/pants.whl", "dist/src.python.pants/pants-pex.pex"):
+            assert archive.extractfile(path).read().decode() == path
+    env.pop("CI_ARTIFACTS_S3_SECRET_ACCESS_KEY")
+    assert run("put", "release").returncode != 0
+
+
+def test_native_handoff_and_rust_caches_use_garage() -> None:
+    steps = _build_steps()
+    upload = [s for s in steps if s.get("run", "").endswith("dspot_ci_store.sh put native")]
+    assert len(upload) == 1, "the engine handoff must be stored in Garage"
+    assert upload[0]["env"]["EXPECTED_HEAD"] == "${{ needs.source.outputs.head }}"
+    tests = yaml.safe_load(WORKFLOW.read_text())["jobs"]["tests"]["steps"]
+    assert any(s.get("run", "").endswith("dspot_ci_store.sh get native") for s in tests)
+    for path in (WORKFLOW, WORKFLOW.with_name("dspot-pants-nightly.yaml")):
+        text = path.read_text()
+        assert "actions/upload-artifact@" not in text
+        assert "actions/download-artifact@" not in text
+        assert "Swatinem/rust-cache@" not in text
+        assert "dspot_ci_store.sh restore-cache" in text
+        assert "dspot_ci_store.sh save-cache" in text
