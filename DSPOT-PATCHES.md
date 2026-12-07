@@ -4,7 +4,7 @@ This is official Pants **2.33.2** plus the reviewed fixes below. Every fix has a
 Upstream submission is optional and belongs only to the owner; it is not a build or approval gate.
 Apart from the version label and this file, nothing else differs from the `release_2.33.2` tag.
 
-Version: `2.33.2+dspot.25`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.25"` in
+Version: `2.33.2+dspot.26`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.26"` in
 `pants.toml`. The stock scie-pants launcher fetches it through `PANTS_BOOTSTRAP_URLS`, set in the repository's
 committed `.pants.bootstrap`. There's no wrapper script.
 
@@ -163,3 +163,23 @@ retaining modes and symlinks without overwriting hard-linked CAS data. It refuse
 special files and traversal outside staging. The executor and retained replay copy declared inputs/outputs through owned sandbox volumes; recovery/shutdown deletes those volumes and preserves named caches.
 The lifecycle primitive allocates disposable sandbox volumes and accepts their retained identity after a container disappears.
 Remove these patches when a pinned upstream executor supports a separate daemon through volume/copy I/O.
+
+## JavaScript test reports
+
+`+dspot.26` fixes the JavaScript test rule's unused `node_test_script` report fields.
+With `--test-report`, the process receives `report_args` and captures `report_output_files` and
+`report_output_directories`, including nested files. The last test attempt's report subset is
+returned through `TestResult.xml_results`, the existing core report API for all report formats.
+Pants writes it under `<test-report-dir>/<test-batch>/`, where the batch uses the core test result's
+path-safe description. This keeps identically named reports from separate test batches apart.
+Workspace member paths are removed from the report subset before that batch prefix is added.
+Coverage stays in its own subset; report settings have no effect without `--test-report`.
+
+This removes the silent loss of declared browser evidence when the sandbox is deleted, allowing
+Pipeline 200 criterion 7 to use native test reports without an external artifact-copy script.
+The regression covers successful and failed tests, root/subfolder/workspace packages, nested binary
+outputs, missing optional directories, and coverage with reporting enabled or disabled.
+Exit: drop this correction when the pinned upstream release exports those declared JavaScript test
+reports through the core report API and passes these controls. No upstream release with that fix is
+identified; only the owner may submit it upstream. Company pins stay on `+dspot.25` until the released
+candidate preserves the real browser reproducer's trace and screenshot.
