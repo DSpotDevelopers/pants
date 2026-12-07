@@ -66,10 +66,8 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           "$HOME/.cargo/bin/rustup" default "$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' src/rust/rust-toolchain)"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4
-        with:
-          workspaces: src/rust
-          cache-bin: 'false'
+      - name: Restore Rust build inputs from Garage
+        run: build-support/bin/dspot_ci_store.sh restore-cache nightly
       - name: Install Protoc
         uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
         with:
@@ -99,3 +97,6 @@ jobs:
             printf 'Tests peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
             cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Save Rust build inputs in Garage
+        if: ${{ !cancelled() }}
+        run: build-support/bin/dspot_ci_store.sh save-cache nightly
