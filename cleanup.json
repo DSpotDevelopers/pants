@@ -1,0 +1,22 @@
+[
+  {
+    "removed": "/home/adrian/.cache/pants/pants_dev_deps",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/native_client",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/sandboxer",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/bin/pants_lock",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  },
+  {
+    "removed": "/home/adrian/worktrees/pants/src/python/pants/engine/internals/native_engine.so",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "queueItem": 307,
+  "todo": "TODO-8584",
+  "pr": "https://github.com/DSpotDevelopers/pants/pull/42",
+  "head": "32a9aa54e848694cb9d13e3bec99e587a6515066",
+  "parents": [
+    "7b134badcbaacd9a81d63fbebb6ffb4d352e1c50",
+    "fbe10bb9b089ae7b44a927650940c299da26b315"
+  ],
+  "tests": 27,
+  "targets": 9,
+  "pantsLintChecks": 8,
+  "actionlint": "pass (shellcheck/pyflakes subprocesses disabled)",
+  "shellSyntax": "pass",
+  "whitespace": "pass",
+  "resolution": "preserve child caller/shards/nightly step lookup and wheel compiler contract; keep newer base changes including graph release check",
+  "review": "new exact-head re-approval required",
+  "hosted": {
+    "source": "success",
+    "build": "in_progress",
+    "tests": "not started",
+    "result": "pending",
+    "run": "https://github.com/DSpotDevelopers/pants/actions/runs/47866144578"
+  },
+  "rollback": "git revert -m 1 32a9aa54e848694cb9d13e3bec99e587a6515066",
+  "originVerified": true,
+  "mergeable": true,
+  "pr70": {
+    "head": "fbe10bb9b089ae7b44a927650940c299da26b315",
+    "source": "success",
+    "build": "in_progress",
+    "result": "pending",
+    "run": "https://github.com/DSpotDevelopers/pants/actions/runs/47861231510"
+  },
+  "diskAllocatedBytes": 21884370944,
+  "diskGiB": 20.381,
+  "cleanup": "removed unused borrowed native artifacts, dev bootstrap environment and unused regenerable pnpm store; preserved shared caches held by existing company Pants daemon",
+  "evidenceBranch": "evidence/todo-8584-queue-307"
+}

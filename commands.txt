@@ -1,0 +1,18 @@
+Source repository: /home/adrian/worktrees/pants
+Base: origin/fix/mechanism-standalone-python-inputs fbe10bb9b089ae7b44a927650940c299da26b315
+Original child: 7b134badcbaacd9a81d63fbebb6ffb4d352e1c50
+Merge: git merge --no-ff --no-commit origin/fix/mechanism-standalone-python-inputs
+Result: workflow content conflict and shard-control modify/delete conflict; resolved preserving child intent.
+
+Focused green command, from source repository:
+SCIE_BOOT=pants SCIE_PANTS_VERSION=0.13.4 PANTS_VERSION=2.33.2+dspot.25 PANTS_BOOTSTRAP_URLS=/jobs/codex-b-r1-20261008/outbox/pants-merge-8584/bootstrap-urls.json /jobs/codex-b-r1-20261008/cache-disk/tools/ct-pants/pants "--pants-config-files=+['/jobs/codex-b-r1-20261008/outbox/pants-merge-8584/local.toml']" --no-pantsd --rule-threads-core=2 --process-execution-local-parallelism=1 lint test .github/workflows/tests:: build-support/bin/dspot_relocate_python_test.py --test-output=all
+Result: 27 passed across nine targets; eight lint checks pass. Launcher version 0.13.4 reported by PANTS_BOOTSTRAP_VERSION=report. No source-engine build claimed.
+
+Workflow parser:
+/jobs/codex-b-r1-20261008/cache-disk/tools/actionlint/1.7.12/x64/actionlint -shellcheck= -pyflakes= .github/workflows/dspot-pants.yaml .github/workflows/dspot-pants-nightly.yaml
+Result: exit 0. Cached archive verified SHA256 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8.
+Shell syntax: bash -n build-support/bin/dspot_release_build.sh -> exit 0.
+Whitespace: git diff --check HEAD^1 HEAD -> exit 0.
+Push: git -C /home/adrian/worktrees/pants push origin fix/mechanism-fork-build-jobs-heavy-ok -> fast-forward 7b134badc..32a9aa54e.
+Readback: git -C /home/adrian/worktrees/pants ls-remote origin refs/heads/fix/mechanism-fork-build-jobs-heavy-ok -> 32a9aa54e848694cb9d13e3bec99e587a6515066.
+Cleanup: cleanup.py and cleanup-store.py refuse process-held files and remove only owned regenerable artifacts. Source checkout clean and all commits published. Shared caches held by company Pants daemon retained; no process signalled and no company checkout changed.

@@ -1,0 +1,177 @@
+16:21:59.48 [INFO] Using sandboxer socket path /jobs/codex-b-r1-20261008/cache-disk/tmp/run/pants/18130415319bd55b/sandboxer-146392-0.sock
+16:23:02.96 [INFO] Completed: Fix deprecated field names (0.0s) - build-deprecations-fixer made no changes.
+16:23:02.96 [INFO] Completed: Fix deprecated target type names (0.0s) - build-deprecations-fixer made no changes.
+16:23:02.96 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+16:23:02.97 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+16:23:03.03 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+16:23:03.03 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+16:23:06.20 [INFO] Starting: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4
+16:23:17.37 [INFO] Completed: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4 (11.2s)
+16:23:17.37 [INFO] Starting: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock
+16:23:20.82 [INFO] Completed: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock (3.4s)
+16:23:22.24 [INFO] Completed: Lint with Flake8 (19.3s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+16:23:22.51 [INFO] Completed: Lint with Flake8 (19.6s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+16:23:23.37 [INFO] Completed: Fix with Autoflake (20.4s) - autoflake made no changes.
+16:23:24.15 [INFO] Completed: Fix with Autoflake (21.2s) - autoflake made no changes.
+16:23:24.18 [INFO] Completed: Format with `ruff format` (21.2s) - ruff format made no changes.
+16:23:24.20 [INFO] Completed: Lint with `ruff check` (21.2s) - ruff check succeeded.
+All checks passed!
+
+
+
+16:23:24.23 [INFO] Completed: Format with `ruff format` (21.3s) - ruff format made no changes.
+16:23:24.25 [INFO] Completed: Lint with `ruff check` (21.3s) - ruff check succeeded.
+All checks passed!
+
+
+
+16:23:24.27 [INFO] Completed: Format with Ruff (21.3s) - ruff made no changes.
+
+✓ autoflake succeeded.
+✓ build-deprecations-fixer succeeded.
+✓ flake8 succeeded.
+✓ preamble succeeded.
+✓ ruff succeeded.
+✓ ruff check succeeded.
+✓ ruff format succeeded.
+✓ visibility succeeded.
+16:23:24.37 [INFO] Starting: Building 8 requirements for pytest.pex from the 3rdparty/python/pytest.lock resolve: ipdb, pygments, pytest-asyncio, pytest-cov==6.2.1, pytest-html, pytest-icdiff, pytest-xdist==3.8.0, pytest==8.4.1
+16:23:34.92 [INFO] Completed: Building 8 requirements for pytest.pex from the 3rdparty/python/pytest.lock resolve: ipdb, pygments, pytest-asyncio, pytest-cov==6.2.1, pytest-html, pytest-icdiff, pytest-xdist==3.8.0, pytest==8.4.1 (10.6s)
+16:23:34.92 [INFO] Starting: Building 1 requirement for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: pytest!=7.1.0,!=7.1.1,<9,>=7
+16:23:38.07 [INFO] Completed: Building 1 requirement for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: pytest!=7.1.0,!=7.1.1,<9,>=7 (3.2s)
+16:23:38.07 [INFO] Starting: Building 3 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, types-PyYAML==6.0.12.20250915
+16:23:41.21 [INFO] Completed: Building 3 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, types-PyYAML==6.0.12.20250915 (3.1s)
+16:23:41.21 [INFO] Starting: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-PyYAML==6.0.12.20250915, types-toml==0... (14 characters truncated)
+16:23:44.21 [INFO] Completed: Building 5 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-PyYAML==6.0.12.20250915, types-toml==0... (14 characters truncated) (3.0s)
+16:23:44.21 [INFO] Starting: Building local_dists.pex
+16:23:46.18 [INFO] Completed: Building local_dists.pex (2.0s)
+16:23:46.18 [INFO] Starting: Building pytest_runner.pex
+16:23:51.96 [INFO] Completed: Building pytest_runner.pex (5.8s)
+16:23:51.96 [INFO] Starting: Building pytest_runner.pex
+16:23:55.47 [INFO] Completed: Building pytest_runner.pex (3.5s)
+16:23:55.47 [INFO] Starting: Building pytest_runner.pex
+16:23:59.08 [INFO] Completed: Building pytest_runner.pex (3.6s)
+16:24:00.86 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_tests_job_tools_test.py (36.6s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 4 items
+
+.github/workflows/tests/dspot_tests_job_tools_test.py::test_tests_job_installs_upstreams_jdk PASSED [ 25%]
+.github/workflows/tests/dspot_tests_job_tools_test.py::test_tests_job_runs_only_the_qualified_selection PASSED [ 50%]
+.github/workflows/tests/dspot_tests_job_tools_test.py::test_tests_job_installs_upstreams_test_interpreters PASSED [ 75%]
+.github/workflows/tests/dspot_tests_job_tools_test.py::test_tests_job_uses_the_granted_cpu_budget_before_selection PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_tests_job_tools_test.py.xml -
+============================== 4 passed in 0.21s ===============================
+
+
+16:24:01.79 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_python_bootstrap_test.py (37.5s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 3 items
+
+.github/workflows/tests/dspot_python_bootstrap_test.py::test_both_jobs_use_the_same_self_contained_python PASSED [ 33%]
+.github/workflows/tests/dspot_python_bootstrap_test.py::test_bootstrap_proof_covers_both_runner_classes PASSED [ 66%]
+.github/workflows/tests/dspot_python_bootstrap_test.py::test_selected_backend_suites_require_the_guarded_docker_socket PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_python_bootstrap_test.py.xml -
+============================== 3 passed in 0.11s ===============================
+
+
+16:24:03.03 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_pants_trust_test.py (38.7s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 4 items
+
+.github/workflows/tests/dspot_pants_trust_test.py::test_the_source_job_admits_the_workers_app_by_its_exact_login PASSED [ 25%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_trusted_associations_are_kept PASSED [ 50%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_no_other_bot_and_no_pattern_is_trusted PASSED [ 75%]
+.github/workflows/tests/dspot_pants_trust_test.py::test_only_the_source_job_reads_the_author_and_every_other_job_needs_it PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_pants_trust_test.py.xml -
+============================== 4 passed in 0.35s ===============================
+
+
+16:24:03.91 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_release_build_test.py (39.6s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 4 items
+
+.github/workflows/tests/dspot_release_build_test.py::test_the_wheel_receives_the_existing_floor_compiler PASSED [ 25%]
+.github/workflows/tests/dspot_release_build_test.py::test_the_build_job_builds_the_release_with_the_sources_script PASSED [ 50%]
+.github/workflows/tests/dspot_release_build_test.py::test_the_script_links_natives_against_the_floor_and_checks_the_wheel_and_pex PASSED [ 75%]
+.github/workflows/tests/dspot_release_build_test.py::test_the_wrappers_stay_outside_the_checkout_and_no_cached_engine_is_reused PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_release_build_test.py.xml -
+============================== 4 passed in 0.08s ===============================
+
+
+16:24:04.78 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_nightly_test.py (40.5s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 7 items
+
+.github/workflows/tests/dspot_nightly_test.py::test_it_runs_once_a_day_and_on_demand_never_on_a_pull_request PASSED [ 14%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_runs_on_the_tests_jobs_own_runner_class PASSED [ 28%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_installs_at_least_what_the_tests_job_installs PASSED [ 42%]
+.github/workflows/tests/dspot_nightly_test.py::test_MUST_FIRE_a_tests_job_installer_the_nightly_lacks_is_named PASSED [ 57%]
+.github/workflows/tests/dspot_nightly_test.py::test_it_installs_the_jdk_and_interpreters_the_whole_scope_needs PASSED [ 71%]
+.github/workflows/tests/dspot_nightly_test.py::test_MUST_FIRE_pants_runs_on_the_pinned_standalone_python_as_in_the_tests_job PASSED [ 85%]
+.github/workflows/tests/dspot_nightly_test.py::test_MUST_FIRE_it_tests_every_target_of_the_qualified_scope_not_a_change PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_nightly_test.py.xml -
+============================== 7 passed in 0.16s ===============================
+
+
+16:24:05.52 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_test_shards_test.py (41.2s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 1 item
+
+.github/workflows/tests/dspot_test_shards_test.py::test_changed_tests_are_partitioned_completely_without_more_concurrency_or_time PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_test_shards_test.py.xml -
+============================== 1 passed in 0.06s ===============================
+
+
+16:24:06.31 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_test_interpreters_test.py (42.0s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 1 item
+
+.github/workflows/tests/dspot_test_interpreters_test.py::test_tests_job_installs_python_313_for_pytest_runner_cells PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_test_interpreters_test.py.xml -
+============================== 1 passed in 0.05s ===============================
+
+
+16:24:07.41 [INFO] Completed: Run Pytest - .github/workflows/tests/dspot_venv_identity_test.py (43.1s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 1 item
+
+.github/workflows/tests/dspot_venv_identity_test.py::test_venv_identity_follows_the_real_interpreter PASSED [100%]
+
+- generated xml file: .github.workflows.tests.dspot_venv_identity_test.py.xml -
+============================== 1 passed in 0.32s ===============================
+
+
+16:24:08.11 [INFO] Completed: Run Pytest - build-support/bin/dspot_relocate_python_test.py:py_tests (43.8s) - succeeded.
+============================= test session starts ==============================
+collecting ... collected 2 items
+
+build-support/bin/dspot_relocate_python_test.py::test_extension_build_paths_follow_the_published_interpreter PASSED [ 50%]
+build-support/bin/dspot_relocate_python_test.py::test_an_unexpected_archive_configuration_refuses_publication PASSED [100%]
+
+- generated xml file: build-support.bin.dspot_relocate_python_test.py.py_tests.xml -
+============================== 2 passed in 0.03s ===============================
+
+
+
+✓ .github/workflows/tests/dspot_nightly_test.py succeeded in 0.86s.
+✓ .github/workflows/tests/dspot_pants_trust_test.py succeeded in 1.23s.
+✓ .github/workflows/tests/dspot_python_bootstrap_test.py succeeded in 0.92s.
+✓ .github/workflows/tests/dspot_release_build_test.py succeeded in 0.87s.
+✓ .github/workflows/tests/dspot_test_interpreters_test.py succeeded in 0.77s.
+✓ .github/workflows/tests/dspot_test_shards_test.py succeeded in 0.73s.
+✓ .github/workflows/tests/dspot_tests_job_tools_test.py succeeded in 1.76s.
+✓ .github/workflows/tests/dspot_venv_identity_test.py succeeded in 1.08s.
+✓ build-support/bin/dspot_relocate_python_test.py:py_tests succeeded in 0.69s.

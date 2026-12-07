@@ -1,0 +1,6 @@
+[
+  {
+    "removed": "/jobs/codex-b-r1-20261008/.pnpm-store",
+    "proof": "owned regenerable ignored dependencies/export or execution cache; no process cwd, fd, executable or mapping; no top-level retention marker; all checks ended"
+  }
+]
