@@ -10,12 +10,12 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePath
 
-from pants.backend.javascript import package_json
+from pants.backend.javascript import nodejs_project, package_json
+from pants.backend.javascript.nodejs_project import AllNodeJSProjects
 from pants.backend.javascript.package_json import (
     FirstPartyNodePackageTargets,
     NodePackageDependenciesField,
     NodePackageNameField,
-    OwningNodePackage,
     OwningNodePackageRequest,
     PackageJsonImports,
     PackageJsonSourceField,
@@ -135,11 +135,18 @@ class RequestNodePackagesCandidateMap:
 
 @rule
 async def map_candidate_node_packages(
-    req: RequestNodePackagesCandidateMap, first_party: FirstPartyNodePackageTargets
+    req: RequestNodePackagesCandidateMap,
+    first_party: FirstPartyNodePackageTargets,
+    projects: AllNodeJSProjects,
 ) -> NodePackageCandidateMap:
     owning_pkg = await find_owning_package(OwningNodePackageRequest(req.address))
+    if owning_pkg.target is None:
+        return NodePackageCandidateMap()
+    project = projects.project_for_directory(owning_pkg.target.address.spec_path)
+    package_dirs = {workspace.root_dir for workspace in project.workspaces}
     candidate_tgts = itertools.chain(
-        first_party, owning_pkg.third_party if owning_pkg != OwningNodePackage.no_owner() else ()
+        (tgt for tgt in first_party if tgt.address.spec_path in package_dirs),
+        owning_pkg.third_party,
     )
     return NodePackageCandidateMap(
         (tgt[NodePackageNameField].value, tgt.address) for tgt in candidate_tgts
@@ -418,6 +425,7 @@ async def infer_js_source_dependencies(
 def rules() -> Iterable[Rule | UnionRule]:
     return [
         *collect_rules(),
+        *nodejs_project.rules(),
         *package_json.rules(),
         *tsconfig.rules(),
         UnionRule(InferDependenciesRequest, InferNodePackageDependenciesRequest),

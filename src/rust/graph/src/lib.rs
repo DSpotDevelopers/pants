@@ -39,7 +39,7 @@ pub struct InvalidationResult {
     pub dirtied: usize,
 }
 
-type Nodes<N> = HashMap<N, EntryId>;
+type Nodes<N> = HashMap<Arc<N>, EntryId>;
 
 struct InnerGraph<N: Node> {
     nodes: Nodes<N>,
@@ -78,6 +78,9 @@ impl<N: Node> InnerGraph<N> {
         }
 
         // New entry.
+        // The index and entry own the same immutable key. Cloning N here also clones
+        // boxed task parameters, retaining a second payload for every graph node.
+        let node = Arc::new(node);
         let id = pg.add_node(Entry::new(node.clone()));
         nodes.insert(node, id);
         id
