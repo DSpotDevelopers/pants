@@ -62,9 +62,10 @@ case "$operation:$kind" in
     ;;
 esac
 if [[ "$operation" == restore-cache ]]; then
+  # JSON applies the query to all pages together; text would return one key per page.
   key="$(s3 s3api list-objects-v2 --bucket "$bucket" --prefix "$prefix" \
-    --query "sort_by((Contents || \`[]\`)[?ends_with(Key, '.tar.gz')], &LastModified)[-1].Key" --output text)"
-  if [[ "$key" == None || -z "$key" ]]; then
+    --query "sort_by((Contents || \`[]\`)[?ends_with(Key, '.tar.gz')], &LastModified)[-1].Key" --output json | jq -r '. // empty')"
+  if [[ -z "$key" ]]; then
     echo 'Garage Rust cache miss'
     exit 0
   fi

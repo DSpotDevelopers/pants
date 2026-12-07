@@ -63,9 +63,11 @@ def test_native_archive_keeps_its_exact_run_and_executable_modes(tmp_path: Path)
         "#!/bin/bash\nset -eu\n"
         'while [[ "$1" != s3 && "$1" != s3api ]]; do shift; done\n'
         'if [[ "$1" == s3api ]]; then\n'
-        '  shift 2; bucket=""; prefix=""\n'
-        '  while (( $# )); do case "$1" in --bucket) bucket="$2";; --prefix) prefix="$2";; esac; shift 2; done\n'
-        '  find "$STORE/$bucket/$prefix" -name "*.tar.gz" 2>/dev/null | sort | tail -1 | sed "s|$STORE/$bucket/||"\n'
+        '  shift 2; bucket=""; prefix=""; output=""\n'
+        '  while (( $# )); do case "$1" in --bucket) bucket="$2";; --prefix) prefix="$2";; --output) output="$2";; esac; shift 2; done\n'
+        # Text output applies JMESPath once per page; it must not be used for a global newest key.
+        '  [[ "$output" == json ]] || exit 1\n'
+        '  find "$STORE/$bucket/$prefix" -name "*.tar.gz" 2>/dev/null | sort | tail -1 | sed "s|$STORE/$bucket/||" | jq -Rsc \'split("\\n")[0] | select(length > 0)\'\n'
         "  exit 0\nfi\nshift 2\n"
         'src="$1"; dst="$2"\n'
         'if [[ "$src" == s3://* ]]; then src="$STORE/${src#s3://}"; fi\n'
