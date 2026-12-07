@@ -51,12 +51,25 @@ from pants.core.util_rules.env_vars import environment_vars_subset
 from pants.core.util_rules.partitions import Partition, PartitionerType, Partitions
 from pants.core.util_rules.source_files import SourceFilesRequest, determine_source_files
 from pants.engine.env_vars import EnvironmentVarsRequest
-from pants.engine.fs import DigestSubset, GlobExpansionConjunction
+from pants.engine.fs import (
+    AddPrefix,
+    DigestSubset,
+    GlobExpansionConjunction,
+    PathGlobs,
+    RemovePrefix,
+)
 from pants.engine.internals import graph, platform_rules
 from pants.engine.internals.graph import transitive_targets
 from pants.engine.internals.native_engine import MergeDigests, Snapshot
 from pants.engine.internals.selectors import concurrently
-from pants.engine.intrinsics import digest_to_snapshot, execute_process_with_retry, merge_digests
+from pants.engine.intrinsics import (
+    add_prefix,
+    digest_subset_to_digest,
+    digest_to_snapshot,
+    execute_process_with_retry,
+    merge_digests,
+    remove_prefix,
+)
 from pants.engine.process import ProcessCacheScope, ProcessWithRetries
 from pants.engine.rules import Rule, collect_rules, implicitly, rule
 from pants.engine.target import Dependencies, SourcesField, Target, TransitiveTargetsRequest
@@ -190,6 +203,10 @@ async def run_javascript_tests(
     coverage_args: tuple[str, ...] = ()
     output_files: list[str] = []
     output_directories: list[str] = []
+    report_args = test_script.report_args if test.report else ()
+    if test.report:
+        output_files.extend(test_script.report_output_files)
+        output_directories.extend(test_script.report_output_directories)
     if test.use_coverage and test_script.supports_coverage():
         coverage_args = test_script.coverage_args
         output_files.extend(test_script.coverage_output_files)
@@ -216,6 +233,7 @@ async def run_javascript_tests(
                 *installation.project_env.project.args_separator,
                 *sorted(relative_package_dir(file) for file in field_set_source_files.files),
                 *coverage_args,
+                *report_args,
             ),
             description=f"Running npm tests for {file_description}.",
             input_digest=merged_digest,
@@ -261,9 +279,34 @@ async def run_javascript_tests(
             working_directory=installation.project_env.relative_workspace_directory(),
         )
 
-    return TestResult.from_batched_fallible_process_result(
+    result = TestResult.from_batched_fallible_process_result(
         results.results, batch, test.output, coverage_data=coverage_data
     )
+    if test.report:
+        reports = await digest_subset_to_digest(
+            DigestSubset(
+                results.last.output_digest,
+                PathGlobs(
+                    (
+                        installation.join_relative_workspace_directory(path)
+                        for path in (
+                            *test_script.report_output_files,
+                            *(
+                                f"{directory}/**"
+                                for directory in test_script.report_output_directories
+                            ),
+                        )
+                    ),
+                    glob_match_error_behavior=GlobMatchErrorBehavior.ignore,
+                ),
+            )
+        )
+        reports = await remove_prefix(
+            RemovePrefix(reports, installation.project_env.relative_workspace_directory())
+        )
+        reports = await add_prefix(AddPrefix(reports, result.path_safe_description))
+        result = dataclasses.replace(result, xml_results=await digest_to_snapshot(reports))
+    return result
 
 
 @rule(desc="Collecting coverage reports.")

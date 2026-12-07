@@ -7,6 +7,7 @@ import collections
 import collections.abc
 import gc
 import math
+import types
 from collections.abc import Callable, Iterable, Iterator, MutableMapping
 from sys import getsizeof
 from typing import Any, TypeVar
@@ -26,19 +27,32 @@ def recursively_update(d: MutableMapping, d2: MutableMapping) -> None:
 
 
 def deep_getsizeof(o: Any, ids: set[int]) -> int:
-    """Find the memory footprint of the given object.
+    """Find the memory footprint of an object's data, excluding shared runtime metadata.
 
     To avoid double-counting, `ids` should be a set of object ids which have been visited by
-    previous calls to this method.
+    previous calls to this method. Classes, modules and executable metadata belong to the
+    interpreter, rather than the first data item that refers to them.
     """
-    if id(o) in ids:
-        return 0
-
-    d = deep_getsizeof
-    r = getsizeof(o)
-    ids.add(id(o))
-
-    return r + sum(d(x, ids) for x in gc.get_referents())
+    shared_types = (
+        type,
+        types.ModuleType,
+        types.FunctionType,
+        types.BuiltinFunctionType,
+        types.CodeType,
+        types.MethodType,
+    )
+    pending = [o]
+    size = 0
+    while pending:
+        item = pending.pop()
+        if id(item) in ids:
+            continue
+        ids.add(id(item))
+        if isinstance(item, shared_types):
+            continue
+        size += getsizeof(item)
+        pending.extend(gc.get_referents(item))
+    return size
 
 
 _T = TypeVar("_T")

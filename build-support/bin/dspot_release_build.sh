@@ -70,6 +70,8 @@ export AWS_LC_SYS_NO_JITTER_ENTROPY=1
 TIMEFORMAT='release elapsed=%R user=%U system=%S seconds'
 time {
   ./pants run src/python/pants_release/release.py -- build-wheels
+  # Qualify the compiled graph before packaging it, from this checked source rather than the base workflow.
+  ./cargo test --locked --release -p graph
   ./pants package src/python/pants:pants-pex
 }
 
