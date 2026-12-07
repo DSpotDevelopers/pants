@@ -19,6 +19,9 @@ use crate::python::{Key, TypeId};
 /// implements `Hash` and `Eq` using the precomputed python `__hash__` for the `Value` and
 /// delegating to python's `__eq__`, respectively.
 ///
+/// Each `Key` retains the canonical Python object for its type and value, so equal inputs do not
+/// retain duplicate payloads in the graph.
+///
 /// Currently `Value`s are interned indefinitely as `Key`s, meaning that they can never
 /// be collected: it's possible that this can eventually be improved by either:
 ///
@@ -51,19 +54,22 @@ impl Interns {
     }
 
     pub fn key_insert(&self, py: Python, v: Py<PyAny>) -> PyResult<Key> {
-        let (id, type_id): (u64, TypeId) = {
+        let (id, type_id, canonical): (u64, TypeId, Py<PyAny>) = {
             let v = v.bind(py);
             let keys = self.keys.bind(py);
             // `setdefault` is a single dict operation, so the check-and-assign is atomic on
             // free-threaded builds (a separate get-then-set lets two threads mint distinct ids
             // for equal values, breaking Key's id-based equality). A lost race only wastes an id.
             let candidate = self.id_generator.fetch_add(1, atomic::Ordering::Relaxed);
-            let id: u64 = keys
-                .call_method1(pyo3::intern!(py, "setdefault"), (v, candidate))?
+            // Type identity is part of engine equality, even when Python considers two values
+            // equal (e.g. True and 1). The address avoids invoking a metaclass's equality.
+            let key = (v.get_type().as_ptr() as usize, v);
+            let (id, canonical): (u64, Py<PyAny>) = keys
+                .call_method1(pyo3::intern!(py, "setdefault"), (key, (candidate, v)))?
                 .extract()?;
-            (id, TypeId::new(&v.get_type()))
+            (id, TypeId::new(&v.get_type()), canonical)
         };
 
-        Ok(Key::new(id, type_id, v.into()))
+        Ok(Key::new(id, type_id, canonical.into()))
     }
 }

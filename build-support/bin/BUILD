@@ -48,7 +48,7 @@ pex_binary(
 )
 
 # The release build script as a file: only file sources reach a Python test's sandbox.
-files(name="dspot_release_build", sources=["dspot_release_build.sh"])
+files(name="dspot_release_build", sources=["dspot_release_build.sh", "dspot_ci_store.sh"])
 
 # What qualification covers: the selection script reads it beside itself.
 files(name="dspot_qualification_scope", sources=["dspot_qualification_scope.toml"])

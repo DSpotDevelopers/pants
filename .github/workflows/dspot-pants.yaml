@@ -108,6 +108,8 @@ jobs:
 
   build:
     needs: [source, python-bootstrap]
+    outputs:
+      native-run: ${{ steps.native.outputs.run }}
     # Use the fleet's heavy-job eligibility, as dspot-company-data's heavy jobs do.
     # This is independent of the guarded Docker capability required by the test job below.
     runs-on: [self-hosted, linux, x64, dspot, heavy-ok]
@@ -133,10 +135,8 @@ jobs:
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           "$HOME/.cargo/bin/rustup" default "$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' src/rust/rust-toolchain)"
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4
-        with:
-          workspaces: src/rust
-          cache-bin: 'false'
+      - name: Restore Rust build inputs from Garage
+        run: build-support/bin/dspot_ci_store.sh restore-cache build
       - name: Install Protoc
         uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
         with:
@@ -168,27 +168,18 @@ jobs:
           if ! git diff --quiet "$BASE...HEAD" -- src/rust/fs/store src/rust/process_execution/sandboxer src/rust/sharded_lmdb; then
             ./cargo test --locked --release -p store -p sandboxer -p sharded_lmdb
           fi
-      - name: Retain the matching native engine
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: native-${{ needs.source.outputs.head }}
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            src/python/pants/bin/native_client
-            src/python/pants/bin/sandboxer
-            src/python/pants/bin/pants_lock
-            src/python/pants/engine/internals/native_engine.so
-            src/python/pants/engine/internals/native_engine.so.metadata
-      - name: Retain the un-published release artifacts
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: release-${{ needs.source.outputs.head }}
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            dist/deploy/wheels
-            dist/src.python.pants/pants-pex*
+      - name: Retain the matching native engine in Garage
+        id: native
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: build-support/bin/dspot_ci_store.sh put native
+      - name: Retain the un-published release artifacts in Garage
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: build-support/bin/dspot_ci_store.sh put release
+      - name: Save Rust build inputs in Garage
+        if: ${{ !cancelled() }}
+        run: build-support/bin/dspot_ci_store.sh save-cache build
       - name: Report build memory
         if: always()
         run: |
@@ -265,12 +256,11 @@ jobs:
             3.13
       - name: Install the pinned standalone Python
         run: build-support/bin/dspot_ci_python.sh
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: native-${{ needs.source.outputs.head }}
-          path: src/python/pants
-      - name: Restore executable permissions
-        run: chmod +x src/python/pants/bin/native_client src/python/pants/bin/sandboxer src/python/pants/bin/pants_lock
+      - name: Get the exact native engine from Garage
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+          CI_ARTIFACTS_RUN: ${{ needs.build.outputs.native-run }}
+        run: build-support/bin/dspot_ci_store.sh get native
       # Named caches keep package downloads; the CAS/process store also keeps extracted Node,
       # prepared Corepack tools and installed fixture dependencies. Native fingerprints decide reuse.
       - name: Restore the qualification's Pants caches
@@ -281,8 +271,8 @@ jobs:
           path: ${{ env.XDG_CACHE_HOME }}/pants
           key: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           restore-keys: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-
-      # Pants runs one process per CPU it sees, and a runner's container sees the host's CPUs, not the
-      # slot's quota: 32 test processes on a 4-vCPU slot ran past Pants' per-test limit.
+      # Use the granted slot CPUs, bounded by cgroup quota, affinity and the fleet share.
+      # A fixed one-process queue made short suites wait behind the entire qualification.
       - name: Pants' processes, one per CPU the slot is granted
         run: |
           set -euo pipefail

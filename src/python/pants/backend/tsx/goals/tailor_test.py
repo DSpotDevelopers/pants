@@ -29,7 +29,7 @@ def rule_runner() -> RuleRunner:
     [
         pytest.param(
             {
-                "src/owned/BUILD": "typescript_sources()\n",
+                "src/owned/BUILD": "tsx_sources()\n",
                 "src/owned/OwnedFile.tsx": "",
                 "src/unowned/UnownedFile1.tsx": "",
             },
