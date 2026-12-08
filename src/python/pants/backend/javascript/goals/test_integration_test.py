@@ -496,4 +496,3 @@ def test_test_reports_preserve_nested_outputs(
         assert len(result.xml_results.files) == 3
     else:
         assert result.xml_results is None
-
