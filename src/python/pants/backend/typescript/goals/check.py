@@ -284,7 +284,7 @@ done
         CreateDigest(
             [
                 FileContent(
-                    f"{project.root_dir}/{tsc_wrapper_filename}",
+                    os.path.join(project.root_dir, tsc_wrapper_filename),
                     script_content.encode(),
                 )
             ]
