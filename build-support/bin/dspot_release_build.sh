@@ -61,6 +61,9 @@ done
 # Python's wheel backend uses these; Rust's native builds use the target-specific settings.
 export CC="${wrappers}/cc"
 export LDSHARED="${wrappers}/cc -shared"
+# Compiler choice belongs to this release invocation, not the shared source declarations: editing
+# src/python/pants/BUILD selects every source target there and hundreds of direct-dependent suites.
+export PANTS_SUBPROCESS_ENVIRONMENT_ENV_VARS="+['CC','LDSHARED']"
 export CC_x86_64_unknown_linux_gnu="${wrappers}/cc"
 export CXX_x86_64_unknown_linux_gnu="${wrappers}/c++"
 export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="${wrappers}/cc"
