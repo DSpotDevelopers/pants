@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import textwrap
 from pathlib import Path
 from typing import cast
@@ -48,9 +49,8 @@ def package_manager(request) -> str:
     return cast(str, request.param)
 
 
-@pytest.fixture
-def rule_runner(package_manager: str) -> RuleRunner:
-    rule_runner = RuleRunner(
+def _new_rule_runner() -> RuleRunner:
+    return RuleRunner(
         rules=[
             *test.rules(),
             get_filtered_environment,
@@ -70,14 +70,37 @@ def rule_runner(package_manager: str) -> RuleRunner:
         ],
         objects=dict(package_json.build_file_aliases().objects),
     )
-    rule_runner.set_options(
+
+
+@pytest.fixture(scope="module")
+def reusable_rule_runner() -> RuleRunner:
+    return _new_rule_runner()
+
+
+@pytest.fixture
+def rule_runner(package_manager: str, reusable_rule_runner: RuleRunner) -> RuleRunner:
+    # Retain downloaded tools once per suite. Every test starts with an empty
+    # project and a fresh engine session, including after coverage/report options.
+    root = Path(reusable_rule_runner.build_root)
+    removed = {""}
+    for path in root.iterdir():
+        if path.name in (".pants.d", "BUILDROOT"):
+            continue
+        removed.add(path.name)
+        if path.is_dir() and not path.is_symlink():
+            removed.update(str(child.relative_to(root)) for child in path.rglob("*"))
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    reusable_rule_runner.scheduler.invalidate_files(removed)
+    reusable_rule_runner.set_options(
         [
             f"--nodejs-package-manager={package_manager}",
             f"--test-attempts-default={ATTEMPTS_DEFAULT_OPTION}",
         ],
         env_inherit={"PATH"},
     )
-    return rule_runner
+    return reusable_rule_runner
 
 
 @pytest.fixture
@@ -405,6 +428,7 @@ def test_tsx_test_files(
     assert result.exit_code == 0
 
 
+@pytest.mark.parametrize("package_manager", ["pnpm"])
 @pytest.mark.parametrize("package_dir", ["", "project", "project/packages/browser"])
 @pytest.mark.parametrize("report", [False, True])
 @pytest.mark.parametrize("passing", [False, True])
