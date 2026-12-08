@@ -345,9 +345,15 @@ impl SandboxerClient {
         dir_digest: &DirectoryDigest,
         mutable_paths: &[String],
     ) -> Result<(), String> {
-        self.request_materialize_directory(destination, destination_root, dir_digest, mutable_paths, false)
-            .await
-            .map_err(|status| status.to_string())
+        self.request_materialize_directory(
+            destination,
+            destination_root,
+            dir_digest,
+            mutable_paths,
+            false,
+        )
+        .await
+        .map_err(|status| status.to_string())
     }
 
     /// Writes an immutable directory without passing its contents through the client.
@@ -636,7 +642,11 @@ impl Sandboxer {
             .client()
             .await?
             .request_materialize_directory(
-                destination, destination_root, dir_digest, mutable_paths, read_only,
+                destination,
+                destination_root,
+                dir_digest,
+                mutable_paths,
+                read_only,
             )
             .await;
         match ret {
@@ -647,7 +657,11 @@ impl Sandboxer {
                 self.client()
                     .await?
                     .request_materialize_directory(
-                        destination, destination_root, dir_digest, mutable_paths, read_only,
+                        destination,
+                        destination_root,
+                        dir_digest,
+                        mutable_paths,
+                        read_only,
                     )
                     .await
                     .map_err(|status| status.to_string())

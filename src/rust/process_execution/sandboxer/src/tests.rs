@@ -160,4 +160,3 @@ async fn test_sandboxer_writes_a_read_only_directory_when_asked() {
         assert_eq!(!read_only, writable, "{root:?}: writable={writable}");
     }
 }
-
