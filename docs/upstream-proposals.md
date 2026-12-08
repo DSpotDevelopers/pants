@@ -1,18 +1,18 @@
 # Pants upstream proposals — owner review
 
-Queue item **800**, **TODO-9828**. Snapshot: 8 December 2026. **Incomplete: do not submit these proposals yet.** Nothing was opened or commented upstream. No release, release branch, guard or judge was changed.
+Queue item **802**, **TODO-9952**; continues the proposal inventory prepared in item 800 / TODO-9828. Snapshot: 8 December 2026. **Incomplete: do not submit these proposals yet.** Nothing was opened or commented upstream. No release, release branch, guard or judge was changed.
 
 **Publication:** all 33 proposal branches and this review branch are published to `DSpotDevelopers/pants`. Each proposal below names its exact head and cross-fork compare link. No PR was opened, including in the fork. The owner alone opens anything upstream.
 
 Upstream base: [`b8045d5daa655a7dbb70f533ff7e6f575d5df138`](https://github.com/pantsbuild/pants/commit/b8045d5daa655a7dbb70f533ff7e6f575d5df138), fetched from `pantsbuild/pants main`. Fork range audited: `release_2.33.2` through `2.33.2+dspot.26` (`9ed8916ce`), including fixes introduced in `.1`, not just the exclusive `.1..26` range. The `.15` release tag does not exist; its intended numbering is not treated as source evidence.
 
-**Counts:** 43 product decisions: **33 still-needed proposals, three already upstream, seven not proposed** (six reverted experiments and the company policy preflight). All **33 code branches are prepared and published** on the pinned main, including the stated prerequisite stacks. **20 branches have passing focused source-Pants tests at their exact current heads**; 13 remain unqualified. Ten Rust-changing proposals and the immutable Node store that depends on one require matched native qualification. Focused passing tests do not establish full submission readiness; see each section below.
+**Counts:** 43 product decisions: **33 still-needed proposals, three already upstream, seven not proposed**. All **33 proposal branches are prepared and published**. **29 branches now have the requested passing focused qualification**, up from 20; **four remain blocked**: two require system UnZip installation and two require a Docker daemon. Of the eleven native-dependent branches, nine pass their listed qualification and two compile with passing daemon-free tests but lack Docker integration proof. Passing focused tests do not establish full upstream submission readiness.
 
 ## What prevents completion
 
-Native qualification and the two UnZip-dependent Python qualifications are still required. The existing contributor lab on 7612 is operated by developer-8; this line has no host Docker socket or operator route. Its controller accepts source-Pants tests; the crate commands below also need the operator's approved native test workflow. Run baseline main and each exact proposed commit in that lab, preserve logs and compiler pins, and return receipts. Do not qualify changed Rust using main's unchanged native artifact. No lab, runner, guard or judge change is proposed here.
+The remaining four environment gates are specific: `workspace-archive-paths` and `changed-dependents` require the standard UnZip executable in system directories; this unprivileged container cannot install it there. `docker-sandbox-volumes` and `docker-owned-volume-cleanup` require Docker access; `/var/run/docker.sock` is absent. Their native compilation failures have been fixed, and their daemon-free tests pass. No timeout, retry, exception or skip replaces any failing cell.
 
-The earlier publication blocker is resolved: fleet-platform MR !2005, repair head `468cfd98b973aca1c342f9929027ace41368195f`, is merged with successful pipeline [49149](https://repo.ciberos.com/ops/fleet-platform/-/pipelines/49149). It does not block this work.
+The native tests ran in this line's own container using Pants' stock `./cargo` entry point and `MODE=debug ./pants` bootstrap. The contributor lab is no longer a prerequisite for the nine passing native qualifications. Before submission, the owner still needs the outstanding baseline regressions, scoped lint/type checks and the four environment qualifications identified below. The owner alone composes and opens upstream submissions; no PR was opened in either repository.
 
 ## Upstream submission conventions
 
@@ -80,9 +80,28 @@ Version labels, `DSPOT-PATCHES.md`, fork release/build workflows, glibc/linker w
 
 ## Qualification environment and evidence
 
-All commands run through the unmodified source `./pants` launcher with at most two local process workers. The engine artifact from upstream run [47610248398](https://github.com/pantsbuild/pants/actions/runs/47610248398), artifact `native_binaries..Linux-x86_64`, has archive SHA-256 `6fdbfb5d8559e2d9b235280d4b17b8bcfaf5659a5feaef1c6ac7bafc82bd5b1b`; its engine hash `749a128bc24e4ac196dcdab1e9be314c7f15c1e9` exactly matches the Python-only branches. New qualification uses free-threaded PBS Python 3.14.4, release 20260414, install-only archive SHA-256 `c1a845a79da56265dc49628bc3b9e20d34f04674fd2d637ee40cbe259d2b1b95`. Changed-Rust branches have no passing native-test claim. Pinned Rust 1.100.1 rustfmt parsed/formatted the ten native ports; Cargo 1.100.1 regenerated the Docker lock dependency without upgrading packages; the nested-import dependency-parser lock entry is validated by the same generator, as recorded below. Formatting is not compilation or testing.
+The earlier Python-only qualifications run through the unmodified source `./pants` launcher with at most two local process workers. The engine artifact from upstream run [47610248398](https://github.com/pantsbuild/pants/actions/runs/47610248398), artifact `native_binaries..Linux-x86_64`, has archive SHA-256 `6fdbfb5d8559e2d9b235280d4b17b8bcfaf5659a5feaef1c6ac7bafc82bd5b1b`; its engine hash `749a128bc24e4ac196dcdab1e9be314c7f15c1e9` exactly matches the Python-only branches. New qualification uses free-threaded PBS Python 3.14.4, release 20260414, install-only archive SHA-256 `c1a845a79da56265dc49628bc3b9e20d34f04674fd2d637ee40cbe259d2b1b95`. Those historical artifact results do not qualify changed Rust. Queue item 802 built the changed Rust described below from each listed head. Pinned Rust 1.100.1 rustfmt parsed/formatted the ten native ports; Cargo 1.100.1 regenerated the Docker lock dependency without upgrading packages; the nested-import dependency-parser lock entry was validated by the same generator during item 800. The new native commands left the lock unchanged. Formatting is not compilation or testing.
 
 The first report-export attempt exhausted disk because every parameter case created another engine; the port now retains one suite engine and resets each project/session. TypeScript qualification exposed unconditional preservation of temporary tool inputs; the config-data fixture now uses default cleanup. Failed attempts are not passes. Only closed, generated test directories from this item were removed, after checking process cwd and file descriptors; source, unpushed work and other workspaces were preserved. Archive checks still cannot find UnZip: the real Debian binary is in the job tool cache, but the stock fixture searches only system directories and this container cannot install there. The failing zip cell remains explicit; no search-path exception, shim or skip was added.
+
+### Local native qualification (queue item 802)
+
+Ubuntu 24.04, x86_64; Rust/Cargo 1.100.1 (`rustc 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf`), protobuf compiler 3.21.12, CMake 3.28.3 and GCC 13.3.0. Python is the same free-threaded PBS Python 3.14.4 above. Debian build dependencies, Cargo/Rustup state and build output are under the job cache. No source launcher, hook, guard, judge, release branch or release was changed. The native source-Pants tests use binaries built by the stock bootstrap at their own source heads, never an unchanged main/release engine.
+
+The following environment precedes every new command shown below (the cache contains the real extracted Debian tools, not replacement executables):
+
+```sh
+export CARGO_HOME=/jobs/codex-v-r1-20261114/cache-disk/native-802/cargo
+export RUSTUP_HOME=/jobs/codex-v-r1-20261114/cache-disk/native-802/rustup
+export PATH="$CARGO_HOME/bin:/jobs/codex-v-r1-20261114/cache-disk/native-802/system/usr/bin:$PATH"
+export LD_LIBRARY_PATH=/jobs/codex-v-r1-20261114/cache-disk/native-802/system/usr/lib/x86_64-linux-gnu
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
+export CARGO_TARGET_DIR=/jobs/codex-v-r1-20261114/cache-disk/native-802/target
+export PY=/jobs/codex-v-r1-20261114/cache-disk/native-802/python/bin/python3.14
+export MODE=debug PANTS_NATIVE_CODE_CACHE_MAX_ENTRIES=1
+```
+
+The `src/rust/target` path points to that job build cache so the unmodified bootstrap finds its normal output paths. The current native source-Pants metadata hashes are recorded below. The graph, socket and parser baseline runs applied those three test-only diffs together to pinned main; no production implementation was changed. The interning baseline applied only its Python test diff. Native compile diagnostics removed by this round were the Bollard volume API type mismatches in two stacked proposals and the duplicate/stale sandboxer test code in the materializer proposal. Formatting used the pinned `./cargo fmt` for the touched crates. Completed, closed test stores and regenerable build caches were removed under the disk budget; only owned directory permissions were restored for cleanup, never modes of CAS-linked files.
 
 | Branch | Tested head | Passing focused result |
 | --- | --- | --- |
@@ -106,6 +125,15 @@ The first report-export attempt exhausted disk because every parameter case crea
 | `dspot/propose-typescript-config-data` | `7bf548a3172a21062fbaf3e3c06346c95b573f33` | 8 passed, 43 deselected in 24.00s |
 | `dspot/propose-javascript-test-reports` | `6093c8af44ed54459db43f35e39330dd6215b9a7` | 5 passed in 1.10s; 57 passed in 164.11s (0:02:44) |
 | `dspot/propose-typescript-workspace-inputs` | `29acd9acd06ce50b1ad8dee40a60299921538bcf` | 13 passed, 43 deselected in 53.90s |
+| `dspot/propose-sandboxer-instance-sockets` | `d53878adbce6eca39669cb460b1c12d3f4bd157f` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s |
+| `dspot/propose-digest-subset-links` | `a540de8f31bd2243a00665966e9b1f6aa8f0f41d` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.27s |
+| `dspot/propose-sandboxer-blocking-pool` | `8eacc25e3045ab7978df71bcc3ac122a4bad4562` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s |
+| `dspot/propose-nested-javascript-imports` | `66f9be0fdb5afb1ec2e967dbc5291488fe60659d` | ok. 45 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |
+| `dspot/propose-shared-graph-node` | `2a028db226e29ec1d8098c507c90ad3dd46db9bc` | ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s |
+| `dspot/propose-interned-parameters` | `afd819d8af58b429cd12c2de62f7be63a4bc6859` | 15 passed in 4.84s |
+| `dspot/propose-docker-archive-staging` | `e1f86fe83c6909e709226185b486734cdff14580` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s |
+| `dspot/propose-immutable-node-store` | `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8` | 25 passed in 52.99s; 31 passed in 156.13s (0:02:36) |
+| `dspot/propose-immutable-input-materializer` | `efde8827d5cff65fd4d58214429e9b1425208c17` | ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.06s; ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s; exit 0; Pants 2.34.0a0 loaded |
 
 No production or deployed company was contacted. No full-lane or all-affected-suite run is claimed. Exact commands follow under each proposal; gaps remain explicit.
 
@@ -440,7 +468,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="workspace-archive-paths"></a>
 ## fix(archive): extract workspace inputs using sandbox paths
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Qualification blocked by the missing system UnZip package; do not submit yet.
 
 Published branch: [`dspot/propose-workspace-archive-paths`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-workspace-archive-paths); head `5e5b351c861a6962ace44e63f58d4704ccff7226`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-workspace-archive-paths](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-archive-paths).
@@ -459,17 +487,19 @@ Tools unpacked in workspace environments are affected by this behavior. The root
 
 ### 3. How it is tested
 
-Attempted workspace controls: **1 failed, 2 passed**. The zip cell cannot locate `unzip` in the fixture’s fixed system search directories. A real UnZip binary in the job cache does not satisfy those directories, and this line cannot install there. The contributor lab image also does not currently list UnZip, so use an admitted test environment with that standard tool installed. No test/search-path workaround was added.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
+
+The real Ubuntu UnZip package was downloaded and extracted in the job cache. `apt-get install -y --no-install-recommends unzip` could not acquire `/var/lib/dpkg/lock-frontend` (permission denied); this container is uid 1000 with no sudo. These fixtures deliberately isolate their configuration and search system directories, so a PATH-only install does not make the executable available to them. No fixture search-path edit, shim, test skip or success claim was added.
 
 ```sh
-./pants --no-pantsd test src/python/pants/core/util_rules/archive_test.py
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/core/util_rules/archive_test.py -- -k test_extract_archive_in_workspace
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `5e5b351c861a6962ace44e63f58d4704ccff7226`: **1 failed, 2 passed, 28 deselected in 2.33s** (exit 1). Log `workspace-archive-paths-current.log`, SHA-256 `bd9c936fd5194285aea2245e2f3407058abdb5ba470c7e9c562b5a526ec2ef6f`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
@@ -536,7 +566,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="changed-dependents"></a>
 ## fix(vcs): exclude dependent target generators from change selection
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Qualification blocked by the missing system UnZip package; do not submit yet.
 
 Published branch: [`dspot/propose-changed-dependents`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-changed-dependents); head `3521ae9845afdecea1e18bf25fd0c2972cb12e3a`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-changed-dependents](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-changed-dependents).
@@ -555,21 +585,19 @@ Users selecting tests from changed dependencies are affected by this behavior. T
 
 ### 3. How it is tested
 
-The selected integration command failed three cells when the existing count-loc tool bootstrap could not find `unzip` in system directories. The selection/list calls completed before that bootstrap, but the complete tests failed and this is not a passing qualification. An admitted environment with UnZip installed is required.
+All commands use the qualification environment above.
+
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
+
+The real Ubuntu UnZip package was downloaded and extracted in the job cache. `apt-get install -y --no-install-recommends unzip` could not acquire `/var/lib/dpkg/lock-frontend` (permission denied); this container is uid 1000 with no sudo. These fixtures deliberately isolate their configuration and search system directories, so a PATH-only install does not make the executable available to them. No fixture search-path edit, shim, test skip or success claim was added.
 
 ```sh
-PY=/jobs/codex-v-r1-20261114/cache-disk/upstream-python/python/bin/python3.14 ./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/vcs/changed_integration_test.py -- -k 'another_generator or change_dep or transitive_dep or generated_target'
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/vcs/changed_integration_test.py -- -k 'another_generator or change_transitive_dep or deleted_file'
 ```
 
-Required exact-head commands (not yet passed on this proposal):
+Result on `3521ae9845afdecea1e18bf25fd0c2972cb12e3a`: **2 failed, 1 passed, 9 deselected in 25.06s** (exit 1). Log `changed-dependents-current.log`, SHA-256 `cfb247123c4389cb664fb8787c96baffc06005a6217be9ba0a86a662b7ec77f7`.
 
-```sh
-./pants --no-pantsd test src/python/pants/vcs/changed_integration_test.py
-```
-
-Scoped lint/type checks remain required where no result is recorded.
-
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
@@ -678,7 +706,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="sandboxer-instance-sockets"></a>
 ## fix(sandboxer): allocate a socket for each sandboxer instance
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-sandboxer-instance-sockets`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-sandboxer-instance-sockets); head `d53878adbce6eca39669cb460b1c12d3f4bd157f`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-sandboxer-instance-sockets](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-instance-sockets).
@@ -697,21 +725,27 @@ Long-running Pants processes replacing their scheduler are affected by this beha
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+Baseline regression: pinned upstream main `b8045d5daa655a7dbb70f533ff7e6f575d5df138` with only the proposal regression tests applied, no production implementation changes. Two sandboxers in one process have the same socket path; assert_ne fails.
+
+```sh
+./cargo test -p sandboxer --lib test_each_sandboxer_of_one_process_has_its_own_socket
+```
+
+Result on `b8045d5daa655a7dbb70f533ff7e6f575d5df138`: **FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.06s** (exit 101). Log `baseline-socket-red.log`, SHA-256 `d35fdead2ec684b598b8f5d4430276696d194c121d803a19321d36e3bff18a26`.
 
 ```sh
 ./cargo test -p sandboxer --lib
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `d53878adbce6eca39669cb460b1c12d3f4bd157f`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s** (exit 0). Log `sandboxer-instance-sockets-green.log`, SHA-256 `a830dea3a2ce85b203bb1cb5b1cb30205f2eb2b09fadf4ce3e99388ae6618e3c`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -724,7 +758,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="digest-subset-links"></a>
 ## fix(store): avoid traversing unmatched links in digest subsets
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-digest-subset-links`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-digest-subset-links); head `a540de8f31bd2243a00665966e9b1f6aa8f0f41d`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-digest-subset-links](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-digest-subset-links).
@@ -743,21 +777,21 @@ Projects with cyclic workspace package links are affected by this behavior. The 
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
 
 ```sh
 ./cargo test -p store snapshot_ops_tests
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `a540de8f31bd2243a00665966e9b1f6aa8f0f41d`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.27s** (exit 0). Log `digest-subset-links-green.log`, SHA-256 `228284dadb5a14891d131fbf7dee1b9645a5717ff62bd423354d9f588e2adc2d`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -770,7 +804,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="sandboxer-blocking-pool"></a>
 ## fix(sandboxer): bound the blocking thread pool
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-sandboxer-blocking-pool`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-sandboxer-blocking-pool); head `8eacc25e3045ab7978df71bcc3ac122a4bad4562`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-sandboxer-blocking-pool](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-blocking-pool).
@@ -789,21 +823,21 @@ Memory-constrained Pants runs materializing large directories are affected by th
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
 
 ```sh
 ./cargo test -p sandboxer --lib
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `8eacc25e3045ab7978df71bcc3ac122a4bad4562`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s** (exit 0). Log `sandboxer-blocking-pool-green.log`, SHA-256 `d3cdc4fa55b96ef483d09900e2ad6d620fa8b65315d865396401c0f4a3d34129`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -816,7 +850,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="nested-javascript-imports"></a>
 ## fix(javascript): infer imports inside call arguments and callbacks
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-nested-javascript-imports`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-nested-javascript-imports); head `66f9be0fdb5afb1ec2e967dbc5291488fe60659d`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-nested-javascript-imports](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-nested-javascript-imports).
@@ -835,28 +869,27 @@ JavaScript projects using imports or requires inside call arguments are affected
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+Baseline regression: pinned upstream main `b8045d5daa655a7dbb70f533ff7e6f575d5df138` with only the proposal regression tests applied, no production implementation changes. The nested import produces no dependency instead of the expected module.
+
+```sh
+./cargo test -p dep_inference javascript::tests::nested_call_imports
+```
+
+Result on `b8045d5daa655a7dbb70f533ff7e6f575d5df138`: **FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s** (exit 101). Log `baseline-parser-red.log`, SHA-256 `5058fe6b35df18a45198dfdc76d1640a26e9bcc7cc053205661c7cdfb8064bcb`.
 
 ```sh
 ./cargo test -p dep_inference javascript
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `66f9be0fdb5afb1ec2e967dbc5291488fe60659d`: **ok. 45 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s** (exit 0). Log `nested-javascript-imports-green.log`, SHA-256 `514357f9608b2c3171596936144d069e1f01b3bb1a70aeb5242c824a06775e40`.
 
-Cargo 1.100.1 dependency-lock validation passed: zero packages changed, and `git diff --exit-code -- src/rust/Cargo.lock` was clean. This validates the generated lock entry only, not Rust compilation or the regression tests.
-
-```sh
-CARGO_HOME=/jobs/codex-v-r1-20261114/cache-disk/upstream-cargo/registry /jobs/codex-v-r1-20261114/cache-disk/upstream-cargo/cargo-1.100.1-x86_64-unknown-linux-gnu/cargo/bin/cargo update --manifest-path src/rust/Cargo.toml -p dep_inference
-git diff --exit-code -- src/rust/Cargo.lock
-```
-
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -869,7 +902,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="shared-graph-node"></a>
 ## fix(graph): share immutable node payloads with the lookup index
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-shared-graph-node`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-shared-graph-node); head `2a028db226e29ec1d8098c507c90ad3dd46db9bc`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-shared-graph-node](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-shared-graph-node).
@@ -888,21 +921,27 @@ Pants runs retaining large native target graphs are affected by this behavior. T
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+Baseline regression: pinned upstream main `b8045d5daa655a7dbb70f533ff7e6f575d5df138` with only the proposal regression tests applied, no production implementation changes. The index and graph entry point to different payloads; the pointer-sharing assertion fails.
+
+```sh
+./cargo test -p graph node_index_reuses_the_entry_payload
+```
+
+Result on `b8045d5daa655a7dbb70f533ff7e6f575d5df138`: **FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s** (exit 101). Log `baseline-graph-red.log`, SHA-256 `572759cecb5e5a0b3c7902a7707958d9e506d5b66f2c467af4dbadb9794a6642`.
 
 ```sh
 ./cargo test -p graph
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `2a028db226e29ec1d8098c507c90ad3dd46db9bc`: **ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s** (exit 0). Log `shared-graph-node-green.log`, SHA-256 `8b99fab398eb17fe5736ec2b823537c60c6033ae7e2c7d22cc3ad0de2dc8da33`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -961,7 +1000,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="interned-parameters"></a>
 ## fix(engine): retain canonical interned parameter objects
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-interned-parameters`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-interned-parameters); head `afd819d8af58b429cd12c2de62f7be63a4bc6859`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-interned-parameters](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-interned-parameters).
@@ -980,21 +1019,27 @@ Pants runs with equal parameter values across many consumers are affected by thi
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+Baseline regression: pinned upstream main `b8045d5daa655a7dbb70f533ff7e6f575d5df138` with only the proposal regression tests applied, no production implementation changes. The engine retains 24 equal SharedPayload objects instead of one; strict type equality still passes.
 
 ```sh
-./pants --no-pantsd test src/python/pants/engine/internals/scheduler_test.py
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/engine/internals/scheduler_test.py -- -k 'test_interned_params_retain_one_equal_payload or test_strict_equals'
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `b8045d5daa655a7dbb70f533ff7e6f575d5df138`: **1 failed, 1 passed, 13 deselected in 1.92s** (exit 1). Log `baseline-interned-parameters-red.log`, SHA-256 `28a5fe02ccc122789b5294fe8439194d66293e01b203054ac2b863fd37738039`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+```sh
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/engine/internals/scheduler_test.py
+```
+
+Result on `afd819d8af58b429cd12c2de62f7be63a4bc6859`: **15 passed in 4.84s** (exit 0). Log `interned-parameters-green.log`, SHA-256 `552b6225f30fcaa9090741fe91caa618df4b7186948807102aad89eed3923d32`.
+
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -1333,7 +1378,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="docker-archive-staging"></a>
 ## fix(docker): stage archive outputs without modifying CAS links
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-docker-archive-staging`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-archive-staging); head `e1f86fe83c6909e709226185b486734cdff14580`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-docker-archive-staging](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-archive-staging).
@@ -1352,21 +1397,21 @@ Docker test execution using copied sandboxes are affected by this behavior. The 
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
 
 ```sh
 ./cargo test -p docker volume_archive
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `e1f86fe83c6909e709226185b486734cdff14580`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s** (exit 0). Log `docker-archive-staging-green.log`, SHA-256 `969e04da5b71ab0d81d8f3dc213a9760aefee9cefbd1a35f6d8c8730d0ca631d`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -1473,7 +1518,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="immutable-node-store"></a>
 ## fix(javascript): link immutable package stores into tool sandboxes
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
 Published branch: [`dspot/propose-immutable-node-store`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-immutable-node-store); head `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-immutable-node-store](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-immutable-node-store).
@@ -1494,17 +1539,23 @@ TypeScript checks repeatedly using a large pnpm install are affected by this beh
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
 
 ```sh
-./pants --no-pantsd test src/python/pants/backend/javascript/subsystems/nodejs_tool_test.py src/python/pants/backend/typescript/goals/check_test.py
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/backend/javascript/subsystems/nodejs_tool_test.py
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8`: **25 passed in 52.99s** (exit 0). Log `immutable-node-store-tools.log`, SHA-256 `1d1d66a6a1e49e8630ac23f6d0204a9f0bc1ba3c90fdcd490e6b6682152aea7b`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+```sh
+./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/backend/typescript/goals/check_test.py
+```
+
+Result on `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8`: **31 passed in 156.13s (0:02:36)** (exit 0). Log `immutable-node-store-typescript.log`, SHA-256 `c320d43fea5185e86e9221f26c6cd46ae0819ddd82f74ff251647e5153c41ea8`.
+
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
@@ -1521,9 +1572,9 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="immutable-input-materializer"></a>
 ## fix(sandboxer): materialize immutable inputs outside the Pants process
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Passing matched native tests recorded; remaining submission qualification is explicit.
 
-Published branch: [`dspot/propose-immutable-input-materializer`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-immutable-input-materializer); head `681dab9bfd61b040c2141cb5c417e82a7acbec12`.
+Published branch: [`dspot/propose-immutable-input-materializer`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-immutable-input-materializer); head `efde8827d5cff65fd4d58214429e9b1425208c17`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-immutable-input-materializer](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-immutable-input-materializer).
 Full internal PR draft for the owner:
 
@@ -1540,21 +1591,37 @@ Pants runs linking large immutable process inputs are affected by this behavior.
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
+
+Native failing-first result on the original proposal head `681dab9bfd61b040c2141cb5c417e82a7acbec12`: Native tests failed with E0252 from a duplicate PermissionsExt import and E0061 from a stale request call missing read_only. The duplicate import is removed and the mutable missing-digest request passes false. Both test suites pass, and the full engine/client/sandboxer/lock bootstrap loads this head.
 
 ```sh
-./cargo test -p store immutable_inputs && ./cargo test -p sandboxer --lib
+./cargo test -p store immutable_inputs
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `efde8827d5cff65fd4d58214429e9b1425208c17`: **ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.06s** (exit 0). Log `immutable-input-materializer-store-green.log`, SHA-256 `6b03805b304e9c9cb44c7540c36e8a82c32988950528109efdc3e79de70a4518`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+```sh
+./cargo test -p sandboxer --lib
+```
+
+Result on `efde8827d5cff65fd4d58214429e9b1425208c17`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s** (exit 0). Log `immutable-input-materializer-sandboxer-green.log`, SHA-256 `ea73997e47a5968bbd689922eed52fdef6768d44e036f257f2638a279c64edb8`.
+
+```sh
+./pants --no-pantsd --version
+```
+
+Result on `efde8827d5cff65fd4d58214429e9b1425208c17`: **exit 0; Pants 2.34.0a0 loaded** (exit 0). Log `immutable-input-materializer-bootstrap.log`, SHA-256 `3009bbc5958686168f4428a22c3327aecbb6b0e61e615c847b603de7fca4cffb`.
+
+Formatting on this head: `./cargo fmt -p sandboxer --check` passed (exit 0).
+
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The listed native checks now pass at this exact head; they do not prove every engine consumer or a complete backend qualification. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -1567,9 +1634,9 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="docker-sandbox-volumes"></a>
 ## fix(docker): execute through owned volumes and archive transfers
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Native compilation repaired and daemon-free tests pass; Docker integration qualification remains blocked.
 
-Published branch: [`dspot/propose-docker-sandbox-volumes`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-sandbox-volumes); head `e711d2cfe2a8ac41117195986b11ff0f65317bb5`.
+Published branch: [`dspot/propose-docker-sandbox-volumes`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-sandbox-volumes); head `56ad442d41ffb915e0963c80f5da922b22d7a139`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-docker-sandbox-volumes](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-sandbox-volumes).
 
 Prerequisite: `dspot/propose-docker-archive-staging`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
@@ -1588,17 +1655,23 @@ Docker execution through a separate daemon are affected by this behavior. The ro
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
+
+Native failing-first result on the original proposal head `e711d2cfe2a8ac41117195986b11ff0f65317bb5`: Native compilation failed with E0308 and E0283: Bollard 0.21 expects an optional volume name and a concrete RemoveVolumeOptions type. The port now supplies those API types at creation and both removal paths.
+
+The corrected tree, committed as the head above, compiled and ran the full `./cargo test -p docker`: **5 passed, 62 failed**, all 62 at missing `/var/run/docker.sock`. Pinned main under the same command has **1 passed, 62 failed** at that same socket. The exact-head archive selection below passes; the daemon-dependent contribution is not qualified.
 
 ```sh
-./cargo test -p docker
+./cargo test -p docker volume_archive
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `56ad442d41ffb915e0963c80f5da922b22d7a139`: **ok. 4 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s** (exit 0). Log `docker-sandbox-volumes-unit.log`, SHA-256 `e860169d81d0257a0e9fe99f13a3e9fe3110ab647c8de222f3d223c8035d8416`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Formatting on this head: `./cargo fmt -p docker --check` passed (exit 0).
+
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
@@ -1615,9 +1688,9 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 <a id="docker-owned-volume-cleanup"></a>
 ## fix(docker): clean owned volumes after containers disappear
 
-**Decision: still needed.** Prepared code; qualification pending. Do not submit yet.
+**Decision: still needed.** Native compilation repaired and daemon-free tests pass; Docker integration qualification remains blocked.
 
-Published branch: [`dspot/propose-docker-owned-volume-cleanup`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-owned-volume-cleanup); head `2f6080da334c75ba46b2c1475702411846fa34bc`.
+Published branch: [`dspot/propose-docker-owned-volume-cleanup`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-owned-volume-cleanup); head `4e88ce6feee988d5253b28b1a85141f8222b09d9`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-docker-owned-volume-cleanup](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-owned-volume-cleanup).
 
 Prerequisite: `dspot/propose-docker-sandbox-volumes`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
@@ -1636,17 +1709,23 @@ Docker executors recovering after a container disappears are affected by this be
 
 ### 3. How it is tested
 
-A failing-first result on pinned main is still required; historical downstream tests are provenance rather than new baseline proof.
+All commands use the qualification environment above.
 
-Required exact-head commands (not yet passed on this proposal):
+A failing-first behavioral regression on pinned upstream main remains required where no result is recorded; a passing compile is not that proof.
+
+Native failing-first result on the original proposal head `2f6080da334c75ba46b2c1475702411846fa34bc`: Native compilation exposed the same Bollard request-type mismatches in the extracted cleanup helper and failed-create cleanup. The corrected parent was merged without replacing the owned cleanup path, and the helper uses the current API types.
+
+Exact-head `./cargo test -p docker`: **6 passed, 62 failed** at `SocketNotFoundError("/var/run/docker.sock")`. The same command on pinned main has **1 passed, 62 failed** at the same socket. The exact-head cleanup mock below covers owned missing-container cleanup, idempotent 404 responses, and a 500 error; real volume lifecycle remains unproven.
 
 ```sh
-./cargo test -p docker
+./cargo test -p docker container_cleanup
 ```
 
-Scoped lint/type checks remain required where no result is recorded.
+Result on `4e88ce6feee988d5253b28b1a85141f8222b09d9`: **ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.01s** (exit 0). Log `docker-owned-volume-cleanup-unit.log`, SHA-256 `3b8edd28c76b80fa5b6802cb11ec41f113f91a21b507966dc052212787dcd071`.
 
-Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
+Formatting on this head: `./cargo fmt -p docker --check` passed (exit 0).
+
+Scoped lint/type checks and remaining baseline regressions are still required where no result is recorded. Live surface: none deployed; these checks qualify only the listed build-tool behavior. No company pipeline or live service result is claimed.
 
 ### 4. Risks and what is still unproven
 
@@ -1660,24 +1739,31 @@ Pants development rules apply: plain imports, named rule calls and Pants-managed
 
 The downstream source and tests were generated with LLM assistance and reviewed internally. Codex prepared this upstream port and this internal review text. The owner must review the code, finish the listed qualification, and compose his own final upstream title and description in accordance with Pants’ contribution policy.
 
-## Native qualification handoff and rollback
+## Native qualification results and rollback
 
-The operator should first qualify pinned main, then each exact head below. Build each changed native engine from that head before its Python consumers. Do not use an unchanged release or main artifact. The existing lab's read-only container and admission limits remain in force; this task makes no infrastructure changes.
-
-| Proposal | Exact head | Native or matched source-Pants command |
+| Proposal | Tested head | Result |
 | --- | --- | --- |
-| `dspot/propose-sandboxer-instance-sockets` | `d53878adbce6eca39669cb460b1c12d3f4bd157f` | `./cargo test -p sandboxer --lib` |
-| `dspot/propose-digest-subset-links` | `a540de8f31bd2243a00665966e9b1f6aa8f0f41d` | `./cargo test -p store snapshot_ops_tests` |
-| `dspot/propose-sandboxer-blocking-pool` | `8eacc25e3045ab7978df71bcc3ac122a4bad4562` | `./cargo test -p sandboxer --lib` |
-| `dspot/propose-nested-javascript-imports` | `66f9be0fdb5afb1ec2e967dbc5291488fe60659d` | `./cargo test -p dep_inference javascript` |
-| `dspot/propose-shared-graph-node` | `2a028db226e29ec1d8098c507c90ad3dd46db9bc` | `./cargo test -p graph` |
-| `dspot/propose-interned-parameters` | `afd819d8af58b429cd12c2de62f7be63a4bc6859` | `./pants --no-pantsd test src/python/pants/engine/internals/scheduler_test.py` |
-| `dspot/propose-docker-archive-staging` | `e1f86fe83c6909e709226185b486734cdff14580` | `./cargo test -p docker volume_archive` |
-| `dspot/propose-immutable-node-store` | `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8` | `./pants --no-pantsd test src/python/pants/backend/javascript/subsystems/nodejs_tool_test.py src/python/pants/backend/typescript/goals/check_test.py` |
-| `dspot/propose-immutable-input-materializer` | `681dab9bfd61b040c2141cb5c417e82a7acbec12` | `./cargo test -p store immutable_inputs && ./cargo test -p sandboxer --lib` |
-| `dspot/propose-docker-sandbox-volumes` | `e711d2cfe2a8ac41117195986b11ff0f65317bb5` | `./cargo test -p docker` |
-| `dspot/propose-docker-owned-volume-cleanup` | `2f6080da334c75ba46b2c1475702411846fa34bc` | `./cargo test -p docker` |
+| `dspot/propose-sandboxer-instance-sockets` | `d53878adbce6eca39669cb460b1c12d3f4bd157f` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s |
+| `dspot/propose-digest-subset-links` | `a540de8f31bd2243a00665966e9b1f6aa8f0f41d` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.27s |
+| `dspot/propose-sandboxer-blocking-pool` | `8eacc25e3045ab7978df71bcc3ac122a4bad4562` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s |
+| `dspot/propose-nested-javascript-imports` | `66f9be0fdb5afb1ec2e967dbc5291488fe60659d` | ok. 45 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |
+| `dspot/propose-shared-graph-node` | `2a028db226e29ec1d8098c507c90ad3dd46db9bc` | ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.78s |
+| `dspot/propose-interned-parameters` | `afd819d8af58b429cd12c2de62f7be63a4bc6859` | 15 passed in 4.84s |
+| `dspot/propose-docker-archive-staging` | `e1f86fe83c6909e709226185b486734cdff14580` | ok. 4 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s |
+| `dspot/propose-immutable-node-store` | `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8` | 25 passed in 52.99s; 31 passed in 156.13s (0:02:36) |
+| `dspot/propose-immutable-input-materializer` | `efde8827d5cff65fd4d58214429e9b1425208c17` | ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.06s; ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s; exit 0; Pants 2.34.0a0 loaded |
+| `dspot/propose-docker-sandbox-volumes` | `56ad442d41ffb915e0963c80f5da922b22d7a139` | BLOCKED: Docker daemon access; ok. 4 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s |
+| `dspot/propose-docker-owned-volume-cleanup` | `4e88ce6feee988d5253b28b1a85141f8222b09d9` | BLOCKED: Docker daemon access; ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.01s |
+| `dspot/propose-workspace-archive-paths` | `5e5b351c861a6962ace44e63f58d4704ccff7226` | BLOCKED: system UnZip installation; 1 failed, 2 passed, 28 deselected in 2.33s |
+| `dspot/propose-changed-dependents` | `3521ae9845afdecea1e18bf25fd0c2972cb12e3a` | BLOCKED: system UnZip installation; 2 failed, 1 passed, 9 deselected in 25.06s |
 
-The immutable-node-store port also needs source-Pants formatting/lint/type checks on its Python files and its outward-link regressions. Remaining baseline red proofs and broader touched-file regression coverage are not replaced by a green focused selection. Refresh this one file with lab receipts before the owner composes and opens any upstream submission.
+Native source-Pants metadata:
+- `archive-native`: engine_version: a8c80b9f60f0f33916b7b0a48f050a182c404c9c.
+- `baseline-native`: engine_version: a8c80b9f60f0f33916b7b0a48f050a182c404c9c.
+- `immutable-input-materializer-native`: engine_version: bd65817161b8f23a88522f3d865085260da2c07b.
+- `immutable-node-store-native`: engine_version: 8a31095abe93dd9a5b04212367d2a18058dfe449.
+- `interned-parameters-native`: engine_version: 9308ac2a2d9c7fc027804807e20bc993e2051550.
 
-Rollback: delete the new `dspot/propose-*` branches and `dspot/upstream-proposals`. No upstream PR/issue/comment, fork release or `dspot/2.33.2-patched` change was made.
+Raw logs and receipts are retained in `/jobs/codex-v-r1-20261114/outbox/pants-upstream-802/`, protected by its `.keep` marker for the owner review; commands, heads, outcome summaries and log hashes above are durable in this file. No production service was contacted and no full-lane test run is claimed.
+
+Rollback for this qualification update: restore this review file from `e4d60f237561f5f5e938b8986d0b7903bb2e11b7` on this branch. The three separately recorded native repair commits can be reverted normally if needed; no force push, release change or upstream write is part of this work.
