@@ -1,16 +1,35 @@
 # Pants upstream proposals — owner review
 
-Queue item **802**, **TODO-9952**; continues the proposal inventory prepared in item 800 / TODO-9828. Snapshot: 8 December 2026. **Incomplete: do not submit these proposals yet.** Nothing was opened or commented upstream. No release, release branch, guard or judge was changed.
+Queue item **813**, **TODO-9828**; revalidates the inventory and the native qualifications from items 800 and 802 / TODO-9952. Snapshot: 8 December 2026. **Incomplete: do not submit these proposals yet.** Nothing was opened or commented upstream. No release, release branch, guard or judge was changed.
 
 **Publication:** all 33 proposal branches and this review branch are published to `DSpotDevelopers/pants`. Each proposal below names its exact head and cross-fork compare link. No PR was opened, including in the fork. The owner alone opens anything upstream.
 
 Upstream base: [`b8045d5daa655a7dbb70f533ff7e6f575d5df138`](https://github.com/pantsbuild/pants/commit/b8045d5daa655a7dbb70f533ff7e6f575d5df138), fetched from `pantsbuild/pants main`. Fork range audited: `release_2.33.2` through `2.33.2+dspot.26` (`9ed8916ce`), including fixes introduced in `.1`, not just the exclusive `.1..26` range. The `.15` release tag does not exist; its intended numbering is not treated as source evidence.
 
-**Counts:** 43 product decisions: **33 still-needed proposals, three already upstream, seven not proposed**. All **33 proposal branches are prepared and published**. **29 branches now have the requested passing focused qualification**, up from 20; **four remain blocked**: two require system UnZip installation and two require a Docker daemon. Of the eleven native-dependent branches, nine pass their listed qualification and two compile with passing daemon-free tests but lack Docker integration proof. Passing focused tests do not establish full upstream submission readiness.
+**Counts:** 43 product decisions: **33 still-needed proposals, three already upstream, seven not proposed**. All **33 proposal branches are prepared and published**. **29 branches have the requested passing focused qualification**; **four remain blocked**: two require system UnZip installation and two require a Docker daemon. Of the eleven native-dependent branches, nine pass their listed qualification and two compile with passing daemon-free tests but lack Docker integration proof. Passing focused tests do not establish full upstream submission readiness.
+
+## Revalidation for owner review
+
+`git ls-remote https://github.com/pantsbuild/pants.git refs/heads/main` still returns `b8045d5daa655a7dbb70f533ff7e6f575d5df138`. All 33 proposal heads match the previously published qualification heads, so their recorded results remain attached to the same code. `git merge-base --is-ancestor` succeeds for current main and every proposal, and for every stated prerequisite and its child. No rebase or proposal-code change was necessary. Each proposal adds a note to the existing `docs/notes/2.35.x.md`; direct incremental compare links below separate stacked fixes from their prerequisites. Every incremental diff is below 400 changed lines.
+
+The audit includes all 26 active numbered entries in `.26`'s `DSPOT-PATCHES.md` (1–27 except the removed 26), the six reverted behaviors, and the five unnumbered product changes: duration sharding, three Docker executor fixes, and test reports. Splitting the multi-part entries 8, 9 and 18 gives the 43 decisions below. The three already-upstream commits are ancestors of current main. This checks `.1`'s fixes as well as later releases; it does not extend the requested range to changes after `.26`.
+
+This round verifies source, branch ancestry, publication, existing test receipts and the environment. It does **not** claim another test run or turn a blocked result into a pass. Existing commands, results, tested heads and native log hashes remain below. Tests that already passed are not repeated for this review-file edit.
+
+Validation passed for all 33 branch/head/release-note checks and all ten stack comparisons (largest incremental diff: 348 changed lines), the 20 earlier Python qualification heads, 12 successful clean-head native/bootstrap receipts, and all 20 recorded native log SHA-256 values. The one-off review-file check also verified all five nonempty sections in each of the 33 drafts. `git diff --check` passes. These are provenance and document checks, not new execution qualifications.
 
 ## What prevents completion
 
 The remaining four environment gates are specific: `workspace-archive-paths` and `changed-dependents` require the standard UnZip executable in system directories; this unprivileged container cannot install it there. `docker-sandbox-volumes` and `docker-owned-volume-cleanup` require Docker access; `/var/run/docker.sock` is absent. Their native compilation failures have been fixed, and their daemon-free tests pass. No timeout, retry, exception or skip replaces any failing cell.
+
+Rechecked in item 813: the line is UID 1000, its effective capability set is empty, the standard binary directories are not writable, and neither `sudo` nor `doas` is installed. There is no Docker client or socket. The earlier real UnZip package was extracted into the job cache, but `RuleRunner.set_options` constructs its own option environment and the archive fixture supplies no alternative system-binary paths; an outer Pants option or `PATH` entry does not install that binary where the unchanged fixture searches. The recorded `dpkg` install attempt fails with permission denied. Completion requires provisioning the test container with system UnZip and access to a test Docker daemon, followed by the four commands below. The disposable native build/tool caches were removed after publication under the disk rule and must be rebuilt before rerunning native checks.
+
+| Proposal | Exact outstanding command, after provisioning | Current recorded result |
+| --- | --- | --- |
+| `workspace-archive-paths` | `./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/core/util_rules/archive_test.py -- -k test_extract_archive_in_workspace` | 1 failed, 2 passed; missing system UnZip |
+| `changed-dependents` | `./pants --no-pantsd --process-execution-local-parallelism=2 test --output=all src/python/pants/vcs/changed_integration_test.py -- -k 'another_generator or change_transitive_dep or deleted_file'` | 2 failed, 1 passed; missing system UnZip |
+| `docker-sandbox-volumes` | `./cargo test -p docker` | 5 passed, 62 failed; missing Docker socket |
+| `docker-owned-volume-cleanup` | `./cargo test -p docker` | 6 passed, 62 failed; missing Docker socket |
 
 The native tests ran in this line's own container using Pants' stock `./cargo` entry point and `MODE=debug ./pants` bootstrap. The contributor lab is no longer a prerequisite for the nine passing native qualifications. Before submission, the owner still needs the outstanding baseline regressions, scoped lint/type checks and the four environment qualifications identified below. The owner alone composes and opens upstream submissions; no PR was opened in either repository.
 
@@ -191,7 +210,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-bundler-query-imports`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-bundler-query-imports); head `d58d23574b3ee59c101edfcc2801872626a13b60`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-bundler-query-imports](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-bundler-query-imports).
 
-Prerequisite: `dspot/propose-non-module-imports`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-non-module-imports`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-non-module-imports...dspot/propose-bundler-query-imports); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(javascript): resolve imports with bundler queries
@@ -239,7 +258,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-typescript-js-specifiers`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-js-specifiers); head `02b1800928dd3dd959859c55d26aa1914e2e288c`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-typescript-js-specifiers](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-js-specifiers).
 
-Prerequisite: `dspot/propose-bundler-query-imports`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-bundler-query-imports`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-bundler-query-imports...dspot/propose-typescript-js-specifiers); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(javascript): infer TypeScript sources from JavaScript specifiers
@@ -287,7 +306,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-stylesheet-links`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-stylesheet-links); head `baab9a3b109e2da3b03fd523106e35283d1b35ef`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-stylesheet-links](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-stylesheet-links).
 
-Prerequisite: `dspot/propose-typescript-js-specifiers`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-typescript-js-specifiers`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-typescript-js-specifiers...dspot/propose-stylesheet-links); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** feat(javascript): infer stylesheet import and source dependencies
@@ -521,7 +540,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-workspace-node-installs`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-workspace-node-installs); head `95acb97ec4747982e4106ed3c81d552a977b439f`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-workspace-node-installs](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-node-installs).
 
-Prerequisite: `dspot/propose-javascript-test-environments`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-javascript-test-environments`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-javascript-test-environments...dspot/propose-workspace-node-installs); submit only after the parent lands and this branch is rebased.
 
 Additional prerequisites: `dspot/propose-workspace-archive-paths` and `dspot/propose-corepack-sandbox-paths`. Their real workspace bootstrap fixes are composed into this branch; the archive proposal still needs its separate zip cell qualified with system UnZip.
 Full internal PR draft for the owner:
@@ -1287,7 +1306,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-typescript-program-selection`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-program-selection); head `dcf981e04871a2dd9dcf5869489a2daadde43e79`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-typescript-program-selection](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-program-selection).
 
-Prerequisite: `dspot/propose-typescript-root-project`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-typescript-root-project`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-typescript-root-project...dspot/propose-typescript-program-selection); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(typescript): check selected programs and their references
@@ -1335,7 +1354,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-typescript-config-data`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-config-data); head `7bf548a3172a21062fbaf3e3c06346c95b573f33`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-typescript-config-data](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-config-data).
 
-Prerequisite: `dspot/propose-typescript-program-selection`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-typescript-program-selection`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-typescript-program-selection...dspot/propose-typescript-config-data); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(typescript): materialize generated and packaged configuration data
@@ -1475,7 +1494,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-typescript-workspace-inputs`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-workspace-inputs); head `29acd9acd06ce50b1ad8dee40a60299921538bcf`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-typescript-workspace-inputs](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-workspace-inputs).
 
-Prerequisite: `dspot/propose-typescript-config-data`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-typescript-config-data`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-typescript-config-data...dspot/propose-typescript-workspace-inputs); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(typescript): hydrate only active program dependency inputs
@@ -1523,7 +1542,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-immutable-node-store`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-immutable-node-store); head `6d732a83fe63f7346f5711ad24c2bb66ee0df0f8`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-immutable-node-store](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-immutable-node-store).
 
-Prerequisite: `dspot/propose-digest-subset-links`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-digest-subset-links`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-digest-subset-links...dspot/propose-immutable-node-store); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(javascript): link immutable package stores into tool sandboxes
@@ -1639,7 +1658,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-docker-sandbox-volumes`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-sandbox-volumes); head `56ad442d41ffb915e0963c80f5da922b22d7a139`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-docker-sandbox-volumes](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-sandbox-volumes).
 
-Prerequisite: `dspot/propose-docker-archive-staging`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-docker-archive-staging`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-docker-archive-staging...dspot/propose-docker-sandbox-volumes); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(docker): execute through owned volumes and archive transfers
@@ -1675,7 +1694,7 @@ Scoped lint/type checks and remaining baseline regressions are still required wh
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. Matched native compilation and the daemon-free tests pass at this head. Real volume creation, remote-daemon archive transfers and cleanup still require the listed Docker integration tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
@@ -1693,7 +1712,7 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 Published branch: [`dspot/propose-docker-owned-volume-cleanup`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-owned-volume-cleanup); head `4e88ce6feee988d5253b28b1a85141f8222b09d9`.
 Compare: [pantsbuild:main...DSpotDevelopers:dspot/propose-docker-owned-volume-cleanup](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-owned-volume-cleanup).
 
-Prerequisite: `dspot/propose-docker-sandbox-volumes`. Review the incremental change against that parent; submit only after the parent lands and this branch is rebased.
+Prerequisite: `dspot/propose-docker-sandbox-volumes`. [Review only this fix](https://github.com/DSpotDevelopers/pants/compare/dspot/propose-docker-sandbox-volumes...dspot/propose-docker-owned-volume-cleanup); submit only after the parent lands and this branch is rebased.
 Full internal PR draft for the owner:
 
 **Title:** fix(docker): clean owned volumes after containers disappear
@@ -1729,7 +1748,7 @@ Scoped lint/type checks and remaining baseline regressions are still required wh
 
 ### 4. Risks and what is still unproven
 
-The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. The branch is based on current upstream APIs, but its Rust changes require a matched native build and the listed crate tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
+The touched dependency, execution or accounting behavior must retain existing consumers and platform behavior. Focused tests do not establish complete backend qualification. Matched native compilation and the daemon-free tests pass at this head. Real volume creation, remote-daemon archive transfers and cleanup still require the listed Docker integration tests. Undo by reverting the proposed change; no release or deployment is part of this proposal.
 
 ### 5. Rules it touches
 
