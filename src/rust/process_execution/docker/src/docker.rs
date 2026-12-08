@@ -957,7 +957,12 @@ impl<'a> ContainerCache<'a> {
         let container = match docker.create_container(Some(create_options), config).await {
             Ok(container) => container,
             Err(err) => {
-                let _ = docker.remove_volume(&sandbox_volume, None).await;
+                let _ = docker
+                    .remove_volume(
+                        &sandbox_volume,
+                        None::<bollard::query_parameters::RemoveVolumeOptions>,
+                    )
+                    .await;
                 return Err(format!("Failed to create Docker container: {err:?}"));
             }
         };

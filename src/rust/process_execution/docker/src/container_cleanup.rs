@@ -11,7 +11,7 @@ pub async fn create_sandbox_volume(docker: &Docker) -> Result<String, String> {
     let name = format!("pants-sandbox-{}", uuid::Uuid::new_v4());
     docker
         .create_volume(bollard::models::VolumeCreateRequest {
-            name: name.clone(),
+            name: Some(name.clone()),
             ..Default::default()
         })
         .await
@@ -47,7 +47,13 @@ pub async fn remove_container(
         result => result?,
     }
     if let Some(name) = sandbox {
-        match docker.remove_volume(&name, None).await {
+        match docker
+            .remove_volume(
+                &name,
+                None::<bollard::query_parameters::RemoveVolumeOptions>,
+            )
+            .await
+        {
             Err(DockerError::DockerResponseServerError {
                 status_code: 404, ..
             }) => (),
