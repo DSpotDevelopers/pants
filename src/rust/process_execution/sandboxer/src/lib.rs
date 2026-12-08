@@ -254,7 +254,11 @@ impl SandboxerGrpcImpl {
                 dir_digest,
                 false,
                 &mutable_paths,
-                Permissions::Writable,
+                if r.read_only {
+                    Permissions::ReadOnly
+                } else {
+                    Permissions::Writable
+                },
             )
             .await?;
         Ok(Response::new(MaterializeDirectoryResponse {}))
@@ -341,7 +345,19 @@ impl SandboxerClient {
         dir_digest: &DirectoryDigest,
         mutable_paths: &[String],
     ) -> Result<(), String> {
-        self.request_materialize_directory(destination, destination_root, dir_digest, mutable_paths)
+        self.request_materialize_directory(destination, destination_root, dir_digest, mutable_paths, false)
+            .await
+            .map_err(|status| status.to_string())
+    }
+
+    /// Writes an immutable directory without passing its contents through the client.
+    pub async fn materialize_read_only_directory(
+        &mut self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+    ) -> Result<(), String> {
+        self.request_materialize_directory(destination, destination_root, dir_digest, &[], true)
             .await
             .map_err(|status| status.to_string())
     }
@@ -352,6 +368,7 @@ impl SandboxerClient {
         destination_root: &Path,
         dir_digest: &DirectoryDigest,
         mutable_paths: &[String],
+        read_only: bool,
     ) -> Result<(), Status> {
         let request = tonic::Request::new(MaterializeDirectoryRequest {
             destination: destination
@@ -374,6 +391,7 @@ impl SandboxerClient {
                 .to_string(),
             digest: Some(dir_digest.as_digest().into()),
             mutable_paths: mutable_paths.to_vec(),
+            read_only,
         });
 
         self.grpc_client
@@ -584,32 +602,55 @@ impl Sandboxer {
                     .ok_or_else(|| format!("Path is not valid string: {rp:?}"))
             })
             .collect::<Result<Vec<_>, _>>()?;
+        self.materialize(
+            destination,
+            destination_root,
+            dir_digest,
+            &mutable_paths,
+            false,
+        )
+        .await
+    }
+
+    /// Writes the directory read-only, in the sandboxer process: an immutable input (a tool's installed
+    /// package store) linked into many sandboxes, whose files then never pass through this process.
+    pub async fn materialize_read_only_directory(
+        &self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+    ) -> Result<(), String> {
+        self.materialize(destination, destination_root, dir_digest, &[], true)
+            .await
+    }
+
+    async fn materialize(
+        &self,
+        destination: &Path,
+        destination_root: &Path,
+        dir_digest: &DirectoryDigest,
+        mutable_paths: &[String],
+        read_only: bool,
+    ) -> Result<(), String> {
         let ret = self
             .client()
             .await?
             .request_materialize_directory(
-                destination,
-                destination_root,
-                dir_digest,
-                &mutable_paths,
+                destination, destination_root, dir_digest, mutable_paths, read_only,
             )
             .await;
         match ret {
             Err(status) if status.code() != Code::NotFound => {
-                // The server might be down for some reason (e.g., it has not been initially started
-                // yet, or the socket file was deleted by the user). If this happens, ensure the
-                // server is properly killed, and retry once. A missing input is not a server
-                // failure.
+                // Preserve upstream's recovery for transport failures. Missing inputs
+                // remain errors and never cause a sandboxer restart.
                 self.kill().await;
                 self.client()
                     .await?
-                    .materialize_directory(
-                        destination,
-                        destination_root,
-                        dir_digest,
-                        &mutable_paths,
+                    .request_materialize_directory(
+                        destination, destination_root, dir_digest, mutable_paths, read_only,
                     )
                     .await
+                    .map_err(|status| status.to_string())
             }
             ret => ret.map_err(|status| status.to_string()),
         }
