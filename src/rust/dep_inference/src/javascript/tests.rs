@@ -118,6 +118,35 @@ fn await_import() {
 }
 
 #[test]
+fn nested_call_imports() {
+    assert_imports(
+        "it('loads a module', async () => { const value = await import('./value.mjs'); });",
+        &["./value.mjs"],
+    );
+    assert_imports(
+        "describe('suite', () => { it('loads', () => require('./value.cjs')); });",
+        &["./value.cjs"],
+    );
+    assert_imports(
+        "const value = withRetry(() => import('./value.js'));",
+        &["./value.js"],
+    );
+    assert_imports("load(() => import(moduleName));", &[]);
+}
+
+#[test]
+fn ignore_nested_call_imports() {
+    assert_imports(
+        "it('loads', () => import('./ignored.mjs')); // pants: no-infer-dep",
+        &[],
+    );
+    assert_imports(
+        "it('loads', () => {\nimport('./ignored.mjs'); // pants: no-infer-dep\nimport('./kept.mjs');\n});",
+        &["./kept.mjs"],
+    );
+}
+
+#[test]
 fn ignore_imports() {
     assert_imports("import a from 'b'; // pants: no-infer-dep", &[]);
     assert_imports("import a from 'c' // pants: no-infer-dep", &[]);
