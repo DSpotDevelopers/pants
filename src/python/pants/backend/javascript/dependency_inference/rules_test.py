@@ -682,6 +682,8 @@ def test_infers_first_party_package_json_field_js_source_dependency(
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package("ham", "0.0.1"),
             "src/js/a/lib/BUILD": "javascript_sources()",
@@ -706,11 +708,112 @@ def test_infers_first_party_package_json_field_js_source_dependency(
     assert set(addresses) == {Address("src/js/b", generated_name="spam")}
 
 
+@pytest.mark.parametrize("workspace_kind", ["npm", "pnpm"])
+def test_first_party_imports_stay_in_the_owning_project(
+    rule_runner: RuleRunner, workspace_kind: str
+) -> None:
+    # Independent consumers can pin different copies of the same named library. A
+    # repository-wide name map silently selects one consumer's copy for both.
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}"
+        files = {
+            f"{root}/BUILD": "package_json()",
+            f"{root}/package.json": given_package(
+                consumer,
+                "1.0.0",
+                packageManager=f"{workspace_kind}@{'10.2.4' if workspace_kind == 'npm' else '9.5.0'}",
+                **({"workspaces": ["libraries/*"]} if workspace_kind == "npm" else {}),
+            ),
+            f"{root}/libraries/client/BUILD": "package_json()",
+            f"{root}/libraries/client/package.json": given_package(
+                "@example/client", "1.0.0", dependencies={"@example/shared": "workspace:*"}
+            ),
+            f"{root}/libraries/client/src/BUILD": "javascript_sources()",
+            f"{root}/libraries/client/src/index.js": 'import shared from "@example/shared";\n',
+            f"{root}/libraries/shared/BUILD": "package_json()",
+            f"{root}/libraries/shared/package.json": given_package("@example/shared", "1.0.0"),
+        }
+        if workspace_kind == "pnpm":
+            files[f"{root}/pnpm-workspace.yaml"] = "packages:\n  - libraries/*\n"
+        rule_runner.write_files(files)
+
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}/libraries"
+        source = rule_runner.get_target(
+            Address(f"{root}/client/src", relative_file_path="index.js")
+        )
+        inferred = rule_runner.request(
+            InferredDependencies,
+            [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+        ).include
+        assert set(inferred) == {Address(f"{root}/shared", generated_name="__example/shared")}
+
+
+def test_an_undeclared_package_manager_never_resolves_across_projects(
+    rule_runner: RuleRunner,
+) -> None:
+    # A pnpm workspace file is read only when the project declares pnpm. Without
+    # that declaration, each package is its own project: refuse the import rather
+    # than silently borrowing another consumer's same-named library package.
+    rule_runner.set_options(["--nodejs-infer-unowned-dependency-behavior=error"])
+    for consumer in ("one", "two"):
+        root = f"packages/{consumer}"
+        rule_runner.write_files(
+            {
+                f"{root}/BUILD": "package_json()",
+                f"{root}/package.json": given_package(consumer, "1.0.0"),
+                f"{root}/pnpm-workspace.yaml": "packages:\n  - libraries/*\n",
+                f"{root}/libraries/client/BUILD": "package_json()",
+                f"{root}/libraries/client/package.json": given_package("@example/client", "1.0.0"),
+                f"{root}/libraries/client/src/BUILD": "javascript_sources()",
+                f"{root}/libraries/client/src/index.js": 'import shared from "@example/shared";\n',
+                f"{root}/libraries/shared/BUILD": "package_json()",
+                f"{root}/libraries/shared/package.json": given_package("@example/shared", "1.0.0"),
+            }
+        )
+    for consumer in ("one", "two"):
+        source = rule_runner.get_target(
+            Address(f"packages/{consumer}/libraries/client/src", relative_file_path="index.js")
+        )
+        with engine_error(UnownedDependencyError, contains="@example/shared"):
+            rule_runner.request(
+                InferredDependencies,
+                [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+            )
+
+
+@pytest.mark.parametrize("has_package", [False, True])
+def test_imports_cannot_reach_an_unrelated_nested_package(
+    rule_runner: RuleRunner, has_package: bool
+) -> None:
+    rule_runner.set_options(["--nodejs-infer-unowned-dependency-behavior=error"])
+    rule_runner.write_files(
+        {
+            "app/src/BUILD": "javascript_sources()",
+            "app/src/index.js": 'import spam from "spam";\n',
+            "app/unrelated/BUILD": "package_json()",
+            "app/unrelated/package.json": given_package("spam", "1.0.0"),
+        }
+    )
+    if has_package:
+        rule_runner.write_files(
+            {"app/BUILD": "package_json()", "app/package.json": given_package("app", "1.0.0")}
+        )
+    source = rule_runner.get_target(Address("app/src", relative_file_path="index.js"))
+    with engine_error(UnownedDependencyError, contains="spam"):
+        rule_runner.request(
+            InferredDependencies,
+            [InferJSDependenciesRequest(JSSourceInferenceFieldSet.create(source))],
+        )
+
+
 def test_infers_first_party_package_json_field_js_source_dependency_with_import_subpaths(
     rule_runner: RuleRunner,
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package("ham", "0.0.1", imports={"#spam": "spam"}),
             "src/js/a/lib/BUILD": "javascript_sources()",
@@ -740,6 +843,8 @@ def test_infers_first_party_package_json_field_js_source_dependency_with_starred
 ) -> None:
     rule_runner.write_files(
         {
+            "src/js/BUILD": "package_json()",
+            "src/js/package.json": given_package_with_workspaces("project", "0.0.1", "*"),
             "src/js/a/BUILD": "package_json()",
             "src/js/a/package.json": given_package(
                 "ham", "0.0.1", imports={"#spam/*.js": "spam/lib/*.js"}
