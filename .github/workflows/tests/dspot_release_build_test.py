@@ -22,6 +22,13 @@ WORKFLOW = Path(".github/workflows/dspot-pants.yaml")
 SCRIPT = Path("build-support/bin/dspot_release_build.sh")
 
 
+def test_the_wheel_receives_the_existing_floor_compiler() -> None:
+    script = SCRIPT.read_text()
+    assert 'export CC="${wrappers}/cc"' in script
+    assert 'export LDSHARED="${wrappers}/cc -shared"' in script
+    assert "export PANTS_SUBPROCESS_ENVIRONMENT_ENV_VARS=\"+['CC','LDSHARED']\"" in script
+
+
 def _build_steps() -> list[dict]:
     return yaml.safe_load(WORKFLOW.read_text())["jobs"]["build"]["steps"]
 
