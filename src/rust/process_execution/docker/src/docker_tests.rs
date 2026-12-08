@@ -306,7 +306,19 @@ impl DockerCommandTestRunner for DefaultTestRunner {
         )
     }
 
-    async fn assert_correct_container(&self, _docker: &Docker, _actual_container_id: &str) {}
+    async fn assert_correct_container(&self, docker: &Docker, actual_container_id: &str) {
+        let mounts = docker
+            .inspect_container(actual_container_id, None)
+            .await
+            .unwrap()
+            .mounts
+            .unwrap();
+        assert_eq!(mounts.len(), 2);
+        for mount in mounts {
+            assert_eq!(mount.typ.unwrap().to_string(), "volume");
+            assert!(mount.name.is_some());
+        }
+    }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
