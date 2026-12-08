@@ -214,6 +214,11 @@ jobs:
       CI_ARTIFACTS_S3_BUCKET: ${{ secrets.CI_ARTIFACTS_S3_BUCKET }}
       CI_ARTIFACTS_S3_REGION: ${{ secrets.CI_ARTIFACTS_S3_REGION }}
       PANTS_PANTSD: 'false'
+      # Restore only into this job's checkout, never over another slot's live LMDB.
+      # The tests' RuleRunners and nested Pants processes must use the same warmed store.
+      XDG_CACHE_HOME: ${{ github.workspace }}/.pants.d/qualification-cache
+      PANTS_TEST_EXTRA_ENV_VARS: '+["XDG_CACHE_HOME", "HERMETIC_ENV"]'
+      HERMETIC_ENV: XDG_CACHE_HOME
       HONEYCOMB_API_KEY: --DISABLED--
       PANTS_OPENTELEMETRY_ENABLED: 'False'
     steps:
@@ -249,14 +254,14 @@ jobs:
           distribution: adopt
           java-version: '11'
       # Upstream's Linux list without 3.7, which setup-python doesn't publish for the runners' Ubuntu
-      # 24.04, and 3.14, the standalone interpreter installed immediately afterwards for Pants itself.
+      # 24.04. Keep the release's fixture versions; Pants itself uses the pinned standalone below.
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: |
-            3.8
+            3.8.18
             3.9
-            3.10
-            3.11
+            3.10.22
+            3.11.18
             3.12
             3.13
       - name: Install the pinned standalone Python
@@ -266,6 +271,16 @@ jobs:
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}
           CI_ARTIFACTS_RUN: ${{ needs.build.outputs.native-run }}
         run: build-support/bin/dspot_ci_store.sh get native
+      # Named caches keep package downloads; the CAS/process store also keeps extracted Node,
+      # prepared Corepack tools and installed fixture dependencies. Native fingerprints decide reuse.
+      - name: Restore the qualification's Pants caches
+        id: qualification-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          # The cache action's version includes this absolute path: PEX venvs cannot move roots.
+          path: ${{ env.XDG_CACHE_HOME }}/pants
+          key: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          restore-keys: qualified-pants-v1-${{ runner.os }}-${{ runner.arch }}-
       # Use the granted slot CPUs, bounded by cgroup quota, affinity and the fleet share.
       # A fixed one-process queue made short suites wait behind the entire qualification.
       - name: Pants' processes, one per CPU the slot is granted
@@ -304,6 +319,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
           time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test
+      - name: Save the qualification's Pants caches
+        if: ${{ !cancelled() && steps.qualification-cache.outcome == 'success' }}
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.XDG_CACHE_HOME }}/pants
+          key: ${{ steps.qualification-cache.outputs.cache-primary-key }}
       - name: Report test memory
         if: always()
         run: |
