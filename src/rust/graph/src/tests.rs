@@ -22,6 +22,21 @@ fn empty_graph() -> Arc<Graph<TNode>> {
     Arc::new(Graph::new(Executor::new()))
 }
 
+#[tokio::test]
+async fn node_index_reuses_the_entry_payload() {
+    let graph = empty_graph();
+    let mut inner = graph.inner.lock();
+    let node = TNode::new(1);
+    let id = inner.ensure_entry(node.clone());
+    let (indexed, indexed_id) = inner.nodes.iter().next().unwrap();
+    let indexed: &TNode = std::borrow::Borrow::borrow(indexed);
+    assert_eq!(*indexed_id, id);
+    assert!(std::ptr::eq(indexed, inner.pg[id].node()));
+    // Sharing storage must retain value-based lookup for a separately constructed key.
+    assert_eq!(inner.ensure_entry(node), id);
+    assert_eq!(inner.nodes.len(), 1);
+}
+
 macro_rules! assert_atomic_usize_eq {
     ($actual: expr, $expected: expr) => {{
         assert_eq!($actual.load(atomic::Ordering::SeqCst), $expected);
