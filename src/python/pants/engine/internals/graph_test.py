@@ -6,9 +6,10 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import os.path
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from textwrap import dedent
 
 import pytest
@@ -982,6 +983,49 @@ def test_owners_build_file(owners_rule_runner: RuleRunner) -> None:
             Address("demo", target_name="generated", relative_file_path="f2.txt"),
         },
     )
+
+
+@pytest.mark.parametrize("match_build_file", [False, True])
+def test_owners_queries_build_files_only_when_requested(
+    owners_rule_runner: RuleRunner, tmp_path: Path, match_build_file: bool
+) -> None:
+    owners_rule_runner.write_files(
+        {
+            "demo/f.txt": "",
+            "demo/g.txt": "",
+            "demo/BUILD": "target(name='f', sources=['f.txt'])\ntarget(name='g', sources=['g.txt'])\n",
+        }
+    )
+    assert_owners(
+        owners_rule_runner,
+        ["demo/BUILD" if match_build_file else "demo/f.txt"],
+        expected={Address("demo", target_name="f"), Address("demo", target_name="g")}
+        if match_build_file
+        else {Address("demo", target_name="f")},
+        match_if_owning_build_file_included_in_sources=match_build_file,
+    )
+    # Resolving candidate targets may itself need their BUILD files. Check the owners rule's
+    # direct edges: retaining one edge per candidate on every ordinary file query is quadratic.
+    graph_path = tmp_path / "owners.dot"
+    owners_rule_runner.scheduler.visualize_graph_to_file(str(graph_path))
+    graph = graph_path.read_text()
+    nodes = {
+        int(node): label
+        for node, label in re.findall(
+            r'^\s*(\d+) \[ label = "(@rule\([^"\n]*)', graph, re.MULTILINE
+        )
+    }
+    owner_nodes = {node for node, label in nodes.items() if "graph.find_owners()" in label}
+    build_file_nodes = {
+        node for node, label in nodes.items() if "build_files.find_build_file()" in label
+    }
+    assert owner_nodes, "the ownership query must be present in the native graph"
+    direct_build_file_edges = [
+        (int(source), int(destination))
+        for source, destination in re.findall(r"^\s*(\d+) -> (\d+)", graph, re.MULTILINE)
+        if int(source) in owner_nodes and int(destination) in build_file_nodes
+    ]
+    assert len(direct_build_file_edges) == (2 if match_build_file else 0)
 
 
 # -----------------------------------------------------------------------------------------------

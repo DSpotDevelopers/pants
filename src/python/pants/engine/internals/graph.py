@@ -1310,23 +1310,29 @@ async def find_owners(
             candidate_tgts = deleted_candidate_tgts
             sources_set = deleted_files
 
-        build_file_addresses = await concurrently(
-            find_build_file(
-                BuildFileAddressRequest(
-                    tgt.address, description_of_origin="<owners rule - cannot trigger>"
+        # Ordinary file ownership uses source patterns, not BUILD-file addresses. Requesting every
+        # candidate's BUILD file here retains a dense dependency graph for unrelated file queries.
+        build_file_addresses = (
+            await concurrently(
+                find_build_file(
+                    BuildFileAddressRequest(
+                        tgt.address, description_of_origin="<owners rule - cannot trigger>"
+                    )
                 )
+                for tgt in candidate_tgts
             )
-            for tgt in candidate_tgts
+            if owners_request.match_if_owning_build_file_included_in_sources
+            else ()
         )
 
-        for candidate_tgt, bfa in zip(candidate_tgts, build_file_addresses):
+        for index, candidate_tgt in enumerate(candidate_tgts):
             matching_files = set(
                 candidate_tgt.get(SourcesField).filespec_matcher.matches(list(sources_set))
             )
 
             if not matching_files and not (
                 owners_request.match_if_owning_build_file_included_in_sources
-                and bfa.rel_path in sources_set
+                and build_file_addresses[index].rel_path in sources_set
             ):
                 continue
 
