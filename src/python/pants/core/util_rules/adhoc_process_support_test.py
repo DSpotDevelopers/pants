@@ -135,6 +135,7 @@ def test_captured_output_names_do_not_walk_workspace_links() -> None:
             *adhoc_process_support.rules(),
             validate_captured_output_names,
             QueryRule(CapturedOutputNames, (Digest,)),
+            QueryRule(DigestEntries, (Digest,)),
         ]
     )
     links = [
