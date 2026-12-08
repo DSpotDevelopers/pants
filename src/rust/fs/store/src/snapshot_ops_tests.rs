@@ -135,17 +135,28 @@ async fn subset_never_walks_the_links_it_does_not_match() {
     make_file(&tempdir.path().join("kept/file"), STR.as_bytes(), 0o600);
     for (folder, other) in [("a", "b"), ("b", "a")] {
         for link in ["first", "second"] {
-            symlink(format!("../{other}"), tempdir.path().join(folder).join(link)).unwrap();
+            symlink(
+                format!("../{other}"),
+                tempdir.path().join(folder).join(link),
+            )
+            .unwrap();
         }
     }
-    let tree = Snapshot::from_path_stats(digester, expand_all_sorted(fs).await).await.unwrap();
+    let tree = Snapshot::from_path_stats(digester, expand_all_sorted(fs).await)
+        .await
+        .unwrap();
 
     let (_store2, tempdir2, fs2, digester2) = setup();
     create_dir_all(tempdir2.path().join("kept")).unwrap();
     make_file(&tempdir2.path().join("kept/file"), STR.as_bytes(), 0o600);
-    let kept = Snapshot::from_path_stats(digester2, expand_all_sorted(fs2).await).await.unwrap();
+    let kept = Snapshot::from_path_stats(digester2, expand_all_sorted(fs2).await)
+        .await
+        .unwrap();
 
-    let subset = store.subset(tree.into(), make_subset_params(&["kept/**"])).await.unwrap();
+    let subset = store
+        .subset(tree.into(), make_subset_params(&["kept/**"]))
+        .await
+        .unwrap();
     assert_eq!(subset, kept.into());
 }
 
