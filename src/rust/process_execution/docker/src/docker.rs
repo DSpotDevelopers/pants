@@ -931,7 +931,7 @@ impl<'a> ContainerCache<'a> {
         let sandbox_volume = format!("pants-sandbox-{}", uuid::Uuid::new_v4());
         docker
             .create_volume(VolumeCreateRequest {
-                name: sandbox_volume.clone(),
+                name: Some(sandbox_volume.clone()),
                 ..VolumeCreateRequest::default()
             })
             .await
@@ -963,7 +963,12 @@ impl<'a> ContainerCache<'a> {
         let container = match docker.create_container(Some(create_options), config).await {
             Ok(container) => container,
             Err(err) => {
-                let _ = docker.remove_volume(&sandbox_volume, None).await;
+                let _ = docker
+                    .remove_volume(
+                        &sandbox_volume,
+                        None::<bollard::query_parameters::RemoveVolumeOptions>,
+                    )
+                    .await;
                 return Err(format!("Failed to create Docker container: {err:?}"));
             }
         };
@@ -1192,7 +1197,12 @@ impl<'a> ContainerCache<'a> {
             if mount.destination.as_deref() == Some(SANDBOX_BASE_PATH_IN_CONTAINER)
                 && let Some(name) = mount.name.filter(|name| name.starts_with("pants-sandbox-"))
             {
-                docker.remove_volume(&name, None).await?;
+                docker
+                    .remove_volume(
+                        &name,
+                        None::<bollard::query_parameters::RemoveVolumeOptions>,
+                    )
+                    .await?;
             }
         }
         Ok(())
