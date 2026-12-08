@@ -24,6 +24,7 @@ from pants.backend.typescript.target_types import (
 from pants.build_graph.address import Address
 from pants.core.goals.check import CheckResults
 from pants.core.target_types import FileTarget
+from pants.engine.internals.scheduler import ExecutionError
 from pants.engine.rules import QueryRule
 from pants.testutil.rule_runner import RuleRunner
 
@@ -739,7 +740,8 @@ def test_generated_typescript_config_data_dependencies(generated: str, type_erro
     from pants.core.goals import package
     from pants.core.target_types import FileTarget
     from pants.core.util_rules import archive
-    from pants.engine.rules import QueryRule
+    from pants.engine.internals.scheduler import ExecutionError
+from pants.engine.rules import QueryRule
     from pants.testutil.rule_runner import RuleRunner
 
     runner = RuleRunner(
@@ -842,3 +844,88 @@ def test_typescript_check_with_root_and_subfolder_project(
     assert results.results[0].exit_code == (1 if type_error else 0)
     if type_error:
         assert "TS2322" in results.results[0].stdout
+
+
+def test_typescript_check_does_not_expand_an_unselected_program() -> None:
+    runner = _create_rule_runner("pnpm")
+    runner.set_options(
+        ["--nodejs-package-manager=pnpm", "--nodejs-infer-unowned-dependency-behavior=error"],
+        env_inherit={"PATH"},
+    )
+    basic = _load_project_test_files("basic_project")
+    runner.write_files(
+        {
+            "package.json": basic["basic_project/package.json"],
+            "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+            "BUILD": "package_json(name='workspace')",
+            "selected/BUILD": "typescript_sources()",
+            "selected/tsconfig.json": '{"compilerOptions":{"outDir":"dist"},"include":["*.ts"]}',
+            "selected/index.ts": "export const value: number = 1;",
+            "unselected/BUILD": "typescript_sources()",
+            "unselected/tsconfig.json": '{"compilerOptions":{"outDir":"dist"},"include":["*.ts"]}',
+            "unselected/index.ts": "import { missing } from './missing.js'; export const value = missing;",
+        }
+    )
+    target = runner.get_target(Address("selected", relative_file_path="index.ts"))
+    result = runner.request(
+        CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+    ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    broken = runner.get_target(Address("unselected", relative_file_path="index.ts"))
+    with pytest.raises(ExecutionError, match="missing.js"):
+        runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(broken)])]
+        )
+
+
+@pytest.mark.parametrize(
+    "module_kind", ["javascript", "declaration", "commonjs_declaration", "ambient"]
+)
+def test_compiler_receives_imported_inputs(module_kind: str) -> None:
+    rule_runner = _create_rule_runner("pnpm")
+    files = _load_project_test_files("basic_project")
+    config = json.loads(files["basic_project/tsconfig.json"])
+    config["compilerOptions"].update(allowJs=True, checkJs=False, resolveJsonModule=True)
+    files["basic_project/tsconfig.json"] = json.dumps(config)
+    if module_kind == "ambient":
+        files["basic_project/src/index.ts"] = (
+            "import {answer} from 'virtual:answer';\nexport const result: number = answer;\n"
+        )
+        files["basic_project/src/virtual.d.ts"] = (
+            "declare module 'virtual:answer' {export const answer: number;}\n"
+        )
+        files["basic_project/src/BUILD"] += '\nfile(name="types", source="virtual.d.ts")\n'
+    else:
+        extension = "cjs" if module_kind == "commonjs_declaration" else "mjs"
+        files["basic_project/src/index.ts"] = (
+            f"import {{answer}} from './values.{extension}';\nexport const result: number = answer;\n"
+        )
+        files[f"basic_project/src/values.{extension}"] = "export const answer = 42;\n"
+        files["basic_project/src/BUILD"] += '\njavascript_sources(name="js")\n'
+        if module_kind in ("declaration", "commonjs_declaration"):
+            declaration = "d.cts" if module_kind == "commonjs_declaration" else "d.mts"
+            files[f"basic_project/src/values.{extension}"] = (
+                "exports.answer = 'runtime';\n"
+                if extension == "cjs"
+                else "export const answer = 'runtime';\n"
+            )
+            files[f"basic_project/src/values.{declaration}"] = (
+                "export declare const answer: number;\n"
+            )
+            files["basic_project/src/BUILD"] += (
+                f'\nfile(name="types", source="values.{declaration}")\n'
+            )
+            files["basic_project/src/BUILD"] = files["basic_project/src/BUILD"].replace(
+                'typescript_sources(name="ts_sources")',
+                'typescript_sources(name="ts_sources", dependencies=[":types"])',
+            )
+    rule_runner.write_files(files)
+    target = rule_runner.get_target(
+        Address("basic_project/src", target_name="ts_sources", relative_file_path="index.ts")
+    )
+    results = rule_runner.request(
+        CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+    )
+    assert len(results.results) == 1
+    result = results.results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
