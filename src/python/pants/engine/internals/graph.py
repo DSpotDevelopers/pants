@@ -1342,7 +1342,7 @@ async def find_owners(
             if (
                 not matching_files
                 and target_origin_sources_blocks_options.enable
-                and bfa.rel_path in owners_request.sources_blocks
+                and build_file_addresses[index].rel_path in owners_request.sources_blocks
             ):
                 continue
 
