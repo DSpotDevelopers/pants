@@ -36,7 +36,9 @@ from pants.backend.typescript.target_types import (
     TypeScriptTestTarget,
 )
 from pants.build_graph.address import Address
+from pants.core.environments.target_types import LocalWorkspaceEnvironmentTarget
 from pants.core.goals.test import TestResult, get_filtered_environment
+from pants.engine.environment import EnvironmentName
 from pants.engine.rules import QueryRule
 from pants.engine.target import Target
 from pants.testutil.rule_runner import RuleRunner
