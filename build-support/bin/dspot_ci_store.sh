@@ -3,7 +3,7 @@
 # Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 # Native/release handoff and Rust caches in the fleet's existing Garage bucket.
-# The runner supplies the Vault-mastered CI_ARTIFACTS_S3 credentials, never workflow YAML.
+# CI jobs bind the repository's Vault-mastered secrets to the transfer environment.
 set +x
 set -euo pipefail
 export AWS_ACCESS_KEY_ID="${CI_ARTIFACTS_S3_ACCESS_KEY_ID:?runner Garage writer key missing}"
@@ -32,7 +32,7 @@ if [[ ! -x "$aws" ]]; then
 fi
 s3() {
   if ! "$aws" --endpoint-url "${CI_ARTIFACTS_S3_ENDPOINT:-http://dspot-ci-artifacts:3900}" \
-    --region dspot --no-cli-pager --cli-connect-timeout 10 --cli-read-timeout 60 "$@" 2> "$stage/error"; then
+    --region "${CI_ARTIFACTS_S3_REGION:-dspot}" --no-cli-pager --cli-connect-timeout 10 --cli-read-timeout 60 "$@" 2> "$stage/error"; then
     echo 'Garage operation failed; no GitHub storage fallback' >&2
     return 1
   fi

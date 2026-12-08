@@ -199,3 +199,14 @@ def test_native_handoff_and_rust_caches_use_garage() -> None:
         assert "Swatinem/rust-cache@" not in text
         assert "dspot_ci_store.sh restore-cache" in text
         assert "dspot_ci_store.sh save-cache" in text
+        for job in yaml.safe_load(text)["jobs"].values():
+            if not any("dspot_ci_store.sh" in step.get("run", "") for step in job["steps"]):
+                continue
+            for name in (
+                "CI_ARTIFACTS_S3_ACCESS_KEY_ID",
+                "CI_ARTIFACTS_S3_SECRET_ACCESS_KEY",
+                "CI_ARTIFACTS_S3_ENDPOINT",
+                "CI_ARTIFACTS_S3_BUCKET",
+                "CI_ARTIFACTS_S3_REGION",
+            ):
+                assert job.get("env", {}).get(name) == "${{ secrets." + name + " }}", name

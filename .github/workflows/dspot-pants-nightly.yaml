@@ -31,6 +31,11 @@ jobs:
     # Every suite of the scope on one slot: the first runs measure it.
     timeout-minutes: 720
     env:
+      CI_ARTIFACTS_S3_ACCESS_KEY_ID: ${{ secrets.CI_ARTIFACTS_S3_ACCESS_KEY_ID }}
+      CI_ARTIFACTS_S3_SECRET_ACCESS_KEY: ${{ secrets.CI_ARTIFACTS_S3_SECRET_ACCESS_KEY }}
+      CI_ARTIFACTS_S3_ENDPOINT: ${{ secrets.CI_ARTIFACTS_S3_ENDPOINT }}
+      CI_ARTIFACTS_S3_BUCKET: ${{ secrets.CI_ARTIFACTS_S3_BUCKET }}
+      CI_ARTIFACTS_S3_REGION: ${{ secrets.CI_ARTIFACTS_S3_REGION }}
       PANTS_PANTSD: 'false'
       PANTS_REMOTE_CACHE_READ: 'false'
       PANTS_REMOTE_CACHE_WRITE: 'false'
