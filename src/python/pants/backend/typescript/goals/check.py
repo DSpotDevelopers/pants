@@ -299,7 +299,7 @@ done
         CreateDigest(
             [
                 FileContent(
-                    f"{project.root_dir}/{tsc_wrapper_filename}",
+                    os.path.join(project.root_dir, tsc_wrapper_filename),
                     script_content.encode(),
                 )
             ]
@@ -617,8 +617,10 @@ async def _typecheck_single_project(
         project, project_ts_configs, Path(project.root_dir)
     )
 
-    project_resolve = await resolve_for_package(
-        RequestNodeResolve(Address(project.root_dir)), **implicitly()
+    project_resolve = (
+        await resolve_for_package(RequestNodeResolve(Address(project.root_dir)), **implicitly())
+        if project.root_dir
+        else ChosenNodeResolve(project)
     )
     selection = await _select_tsconfig_programs(
         project,
