@@ -22,6 +22,7 @@ from pants.backend.typescript.target_types import (
     TypeScriptTestsGeneratorTarget,
 )
 from pants.build_graph.address import Address
+from pants.core.goals import package as core_package
 from pants.core.goals.check import CheckResults
 from pants.core.target_types import FileTarget
 from pants.engine.internals.scheduler import ExecutionError
@@ -62,6 +63,7 @@ def _create_rule_runner(package_manager: str) -> RuleRunner:
     rule_runner = RuleRunner(
         rules=[
             *nodejs_tool.rules(),
+            *core_package.rules(),
             *check.rules(),
             QueryRule(CheckResults, [TypeScriptCheckRequest]),
         ],
