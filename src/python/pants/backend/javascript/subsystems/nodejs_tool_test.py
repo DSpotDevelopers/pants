@@ -324,3 +324,19 @@ def test_invalid_npm_package_specification():
     tool_invalid = TestTool("")
     with pytest.raises(ValueError, match="Invalid npm package specification: "):
         _ = tool_invalid.binary_name
+
+
+@pytest.mark.parametrize(
+    "target, expected",
+    [
+        ("../package@1.0/node_modules/package", True),
+        ("../../../packages/member", False),
+        ("/other/project/package", False),
+        ("../../.pnpm-other/package", False),
+    ],
+)
+def test_immutable_store_preserves_link_destinations(target: str, expected: bool) -> None:
+    from pants.engine.fs import DigestEntries, SymlinkEntry
+
+    entries = DigestEntries([SymlinkEntry("node_modules/.pnpm/node_modules/package", target)])
+    assert nodejs_tool._store_is_self_contained("node_modules/.pnpm", entries) is expected

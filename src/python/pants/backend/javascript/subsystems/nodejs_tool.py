@@ -29,10 +29,15 @@ from pants.backend.javascript.subsystems.nodejs import (
     NodeJSToolProcess,
     setup_node_tool_process,
 )
-from pants.engine.fs import DigestSubset, PathGlobs
+from pants.engine.fs import DigestEntries, DigestSubset, PathGlobs, SymlinkEntry
 from pants.engine.internals.native_engine import EMPTY_DIGEST, Digest, MergeDigests, RemovePrefix
 from pants.engine.internals.selectors import concurrently
-from pants.engine.intrinsics import digest_subset_to_digest, merge_digests, remove_prefix
+from pants.engine.intrinsics import (
+    digest_subset_to_digest,
+    get_digest_entries,
+    merge_digests,
+    remove_prefix,
+)
 from pants.engine.process import Process
 from pants.engine.rules import Rule, collect_rules, implicitly, rule
 from pants.engine.unions import UnionRule
@@ -178,6 +183,21 @@ async def _run_tool_without_resolve(request: NodeJSToolRequest, nodejs: NodeJS) 
     )
 
 
+def _store_is_self_contained(store: str, entries: DigestEntries) -> bool:
+    # Relocating a tree must preserve every link. A workspace-hoisted package
+    # can point outside pnpm's store and must stay in the ordinary sandbox.
+    return all(
+        not isinstance(entry, SymlinkEntry)
+        or (
+            not os.path.isabs(entry.target)
+            and os.path.commonpath(
+                (store, os.path.normpath(os.path.join(os.path.dirname(entry.path), entry.target)))
+            ) == store
+        )
+        for entry in entries
+    )
+
+
 async def _run_tool_with_resolve(request: NodeJSToolRequest, resolve: str) -> Process:
     resolves = await resolve_to_projects(**implicitly())
 
@@ -216,8 +236,9 @@ async def _run_tool_with_resolve(request: NodeJSToolRequest, resolve: str) -> Pr
                 DigestSubset(installed.node_modules, PathGlobs(["**", f"!{store}", f"!{store}/**"]))
             ),
         )
-        package_store = {store: await remove_prefix(RemovePrefix(packages, store))}
-        install_digest = await merge_digests(MergeDigests([installed.package_files, rest]))
+        if _store_is_self_contained(store, await get_digest_entries(packages)):
+            package_store = {store: await remove_prefix(RemovePrefix(packages, store))}
+            install_digest = await merge_digests(MergeDigests([installed.package_files, rest]))
     merged_input_digest = await merge_digests(MergeDigests([request.input_digest, install_digest]))
 
     process = await setup_nodejs_project_environment_process(
