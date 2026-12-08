@@ -74,7 +74,6 @@ def _create_rule_runner(package_manager: str) -> RuleRunner:
             FileTarget,
         ],
         objects=dict(package_json.build_file_aliases().objects),
-        preserve_tmpdirs=True,
     )
     rule_runner.set_options(
         [f"--nodejs-package-manager={package_manager}"],
