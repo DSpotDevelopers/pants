@@ -2,13 +2,15 @@
 
 Queue item **798**, **TODO-9828**. Snapshot: 8 December 2026. **Incomplete: do not submit these proposals yet.** Nothing was opened or commented upstream. No release, release branch, guard or judge was changed.
 
+**Publication status: LOCAL ONLY.** Automatic command review also refused the atomic push to the company fork for the same MR !2005 blocker. All 27 code branches and this review branch are unpublished. The fork/compare URLs below are intended destinations, not published proof. This work must remain protected locally until the coordinator resolves ownership/routing and the authorized fork push succeeds; the required external copy could not be made.
+
 Upstream base: [`b8045d5daa655a7dbb70f533ff7e6f575d5df138`](https://github.com/pantsbuild/pants/commit/b8045d5daa655a7dbb70f533ff7e6f575d5df138), fetched from `pantsbuild/pants main`. Fork range audited: `release_2.33.2` through `2.33.2+dspot.26` (`9ed8916ce`), including fixes introduced in `.1`, not just the exclusive `.1..26` range. The `.15` release tag does not exist; its intended numbering is not treated as source evidence.
 
 **Counts:** 33 still-needed proposal slices; 27 code branches prepared on this upstream base; 6 code branches not prepared; 15 prepared branches have passing focused current-base source-Pants results below. Three fixes are already upstream. Seven introduced changes are not proposed: six reverted experiments plus the company-specific preflight feature. These are **43 product decisions**, excluding the infrastructure/fixture work listed separately. Passing focused tests alone do not mark a branch submission-ready: lint/type checks and remaining regression/qualification gaps are recorded below.
 
 ## What prevents completion
 
-Automatic command review rejected further branch creation on 8 December: its cached assessment requires repairing fleet-platform MR !2005, head `ecc82456d656e0df0034eec8ee85ca412b08ea09`, first. Live readback found label `owner:developer-37`, current-head approval, and failed Node validation job `346542` in pipeline `49137`. The queue instruction permits work only on item 798. No guard was changed and no alternate branch-creation route was used. Ownership/routing must be resolved by the coordinator before the six remaining branches can be created.
+Automatic command review rejected further branch creation and then the explicit `git -C /home/adrian/worktrees/pants-upstream push --atomic origin ...`: its cached assessment requires repairing fleet-platform [MR !2005](https://repo.ciberos.com/ops/fleet-platform/-/merge_requests/2005), head `ecc82456d656e0df0034eec8ee85ca412b08ea09`, first. Live readback found label `owner:developer-37`, current-head approval, and failed Node validation job `346542` in pipeline `49137`. The queue instruction permits work only on item 798. No guard was changed and no alternate branch-creation or publishing route was used. Ownership/routing must be resolved by the coordinator before publication or creation of the six remaining branches.
 
 Rust-changing branches also need matched native qualification in the existing contributor lab on host 7612. This line has a 28 GiB volume; the documented lab reserves native builds for that host. None of the Rust-changing branches was tested using an unchanged native engine. The exact proposed commit must be built and its listed crates tested; the current-main artifact cannot qualify changed Rust.
 
@@ -108,8 +110,8 @@ Observed environment limitation: the workspace archive selection passed `.tar.gz
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-non-module-imports`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-non-module-imports); head `37c71db8761e51ed5b545a95e2f0cc9ae5855519`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-non-module-imports](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-non-module-imports).
+Local branch: `dspot/propose-non-module-imports`; head `37c71db8761e51ed5b545a95e2f0cc9ae5855519`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-non-module-imports`.
 
 Full internal PR draft for the owner:
 
@@ -153,8 +155,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-bundler-query-imports`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-bundler-query-imports); head `d58d23574b3ee59c101edfcc2801872626a13b60`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-bundler-query-imports](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-bundler-query-imports).
+Local branch: `dspot/propose-bundler-query-imports`; head `d58d23574b3ee59c101edfcc2801872626a13b60`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-bundler-query-imports`.
 
 Prerequisite: `dspot/propose-non-module-imports`; inspect the incremental diff against that parent.
 
@@ -200,8 +202,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-typescript-js-specifiers`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-js-specifiers); head `02b1800928dd3dd959859c55d26aa1914e2e288c`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-typescript-js-specifiers](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-js-specifiers).
+Local branch: `dspot/propose-typescript-js-specifiers`; head `02b1800928dd3dd959859c55d26aa1914e2e288c`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-js-specifiers`.
 
 Prerequisite: `dspot/propose-bundler-query-imports`; inspect the incremental diff against that parent.
 
@@ -247,8 +249,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-stylesheet-links`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-stylesheet-links); head `baab9a3b109e2da3b03fd523106e35283d1b35ef`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-stylesheet-links](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-stylesheet-links).
+Local branch: `dspot/propose-stylesheet-links`; head `baab9a3b109e2da3b03fd523106e35283d1b35ef`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-stylesheet-links`.
 
 Prerequisite: `dspot/propose-typescript-js-specifiers`; inspect the incremental diff against that parent.
 
@@ -294,8 +296,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-typescript-root-project`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-root-project); head `f248da067a83e9dae39230c91523c92ea92423fd`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-typescript-root-project](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-root-project).
+Local branch: `dspot/propose-typescript-root-project`; head `f248da067a83e9dae39230c91523c92ea92423fd`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-root-project`.
 
 Full internal PR draft for the owner:
 
@@ -339,8 +341,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-javascript-test-environments`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-javascript-test-environments); head `ff98313003952b313bc29e7fdeb69812fb3570dd`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-javascript-test-environments](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-javascript-test-environments).
+Local branch: `dspot/propose-javascript-test-environments`; head `ff98313003952b313bc29e7fdeb69812fb3570dd`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-javascript-test-environments`.
 
 Full internal PR draft for the owner:
 
@@ -384,8 +386,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-corepack-sandbox-paths`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-corepack-sandbox-paths); head `be287723dc92b90196a395d7c8b7d8774e3f059a`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-corepack-sandbox-paths](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-corepack-sandbox-paths).
+Local branch: `dspot/propose-corepack-sandbox-paths`; head `be287723dc92b90196a395d7c8b7d8774e3f059a`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-corepack-sandbox-paths`.
 
 Full internal PR draft for the owner:
 
@@ -429,8 +431,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-workspace-archive-paths`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-workspace-archive-paths); head `5e5b351c861a6962ace44e63f58d4704ccff7226`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-workspace-archive-paths](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-archive-paths).
+Local branch: `dspot/propose-workspace-archive-paths`; head `5e5b351c861a6962ace44e63f58d4704ccff7226`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-archive-paths`.
 
 Full internal PR draft for the owner:
 
@@ -476,8 +478,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-workspace-node-installs`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-workspace-node-installs); head `7372f185fd875493214866f9b8a7e6cf3a9813cc`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-workspace-node-installs](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-node-installs).
+Local branch: `dspot/propose-workspace-node-installs`; head `7372f185fd875493214866f9b8a7e6cf3a9813cc`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-workspace-node-installs`.
 
 Prerequisite: `dspot/propose-javascript-test-environments`; inspect the incremental diff against that parent.
 
@@ -523,8 +525,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-changed-dependents`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-changed-dependents); head `3521ae9845afdecea1e18bf25fd0c2972cb12e3a`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-changed-dependents](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-changed-dependents).
+Local branch: `dspot/propose-changed-dependents`; head `3521ae9845afdecea1e18bf25fd0c2972cb12e3a`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-changed-dependents`.
 
 Full internal PR draft for the owner:
 
@@ -568,8 +570,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-pbs-workspace-interpreter`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-pbs-workspace-interpreter); head `de5f4113be58eb4d6c3e14685ee951d382ca9ace`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-pbs-workspace-interpreter](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-pbs-workspace-interpreter).
+Local branch: `dspot/propose-pbs-workspace-interpreter`; head `de5f4113be58eb4d6c3e14685ee951d382ca9ace`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-pbs-workspace-interpreter`.
 
 Full internal PR draft for the owner:
 
@@ -613,8 +615,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-ruff-python-assets`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-ruff-python-assets); head `5e5ac33fa29cb0848b4362c70de4904a666ea63f`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-ruff-python-assets](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-ruff-python-assets).
+Local branch: `dspot/propose-ruff-python-assets`; head `5e5ac33fa29cb0848b4362c70de4904a666ea63f`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-ruff-python-assets`.
 
 Full internal PR draft for the owner:
 
@@ -658,8 +660,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-sandboxer-instance-sockets`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-sandboxer-instance-sockets); head `d53878adbce6eca39669cb460b1c12d3f4bd157f`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-sandboxer-instance-sockets](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-instance-sockets).
+Local branch: `dspot/propose-sandboxer-instance-sockets`; head `d53878adbce6eca39669cb460b1c12d3f4bd157f`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-instance-sockets`.
 
 Full internal PR draft for the owner:
 
@@ -703,8 +705,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-digest-subset-links`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-digest-subset-links); head `8dbacd10c21502e74101cbc4901b4557fe056cc5`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-digest-subset-links](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-digest-subset-links).
+Local branch: `dspot/propose-digest-subset-links`; head `8dbacd10c21502e74101cbc4901b4557fe056cc5`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-digest-subset-links`.
 
 Full internal PR draft for the owner:
 
@@ -748,8 +750,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-sandboxer-blocking-pool`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-sandboxer-blocking-pool); head `8eacc25e3045ab7978df71bcc3ac122a4bad4562`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-sandboxer-blocking-pool](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-blocking-pool).
+Local branch: `dspot/propose-sandboxer-blocking-pool`; head `8eacc25e3045ab7978df71bcc3ac122a4bad4562`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-sandboxer-blocking-pool`.
 
 Full internal PR draft for the owner:
 
@@ -793,8 +795,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-nested-javascript-imports`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-nested-javascript-imports); head `66f9be0fdb5afb1ec2e967dbc5291488fe60659d`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-nested-javascript-imports](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-nested-javascript-imports).
+Local branch: `dspot/propose-nested-javascript-imports`; head `66f9be0fdb5afb1ec2e967dbc5291488fe60659d`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-nested-javascript-imports`.
 
 Full internal PR draft for the owner:
 
@@ -838,8 +840,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-shared-graph-node`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-shared-graph-node); head `2a028db226e29ec1d8098c507c90ad3dd46db9bc`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-shared-graph-node](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-shared-graph-node).
+Local branch: `dspot/propose-shared-graph-node`; head `2a028db226e29ec1d8098c507c90ad3dd46db9bc`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-shared-graph-node`.
 
 Full internal PR draft for the owner:
 
@@ -883,8 +885,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-retained-memory`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-retained-memory); head `63d58493f64adf52c8a2245430554e090c7e06f5`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-retained-memory](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-retained-memory).
+Local branch: `dspot/propose-retained-memory`; head `63d58493f64adf52c8a2245430554e090c7e06f5`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-retained-memory`.
 
 Full internal PR draft for the owner:
 
@@ -928,8 +930,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-interned-parameters`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-interned-parameters); head `afd819d8af58b429cd12c2de62f7be63a4bc6859`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-interned-parameters](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-interned-parameters).
+Local branch: `dspot/propose-interned-parameters`; head `afd819d8af58b429cd12c2de62f7be63a4bc6859`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-interned-parameters`.
 
 Full internal PR draft for the owner:
 
@@ -973,8 +975,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-node-project-import-scope`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-node-project-import-scope); head `6b5cfe254235543af00c71f3a96068325a34fae5`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-node-project-import-scope](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-node-project-import-scope).
+Local branch: `dspot/propose-node-project-import-scope`; head `6b5cfe254235543af00c71f3a96068325a34fae5`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-node-project-import-scope`.
 
 Full internal PR draft for the owner:
 
@@ -1018,8 +1020,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-source-owner-memory`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-source-owner-memory); head `d5761341547bd9b04d57bbbd0d943b02ac199149`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-source-owner-memory](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-source-owner-memory).
+Local branch: `dspot/propose-source-owner-memory`; head `d5761341547bd9b04d57bbbd0d943b02ac199149`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-source-owner-memory`.
 
 Full internal PR draft for the owner:
 
@@ -1063,8 +1065,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-shell-package-metadata`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-shell-package-metadata); head `a4a6f73de936f396e3438ec1a4a184cdf135b13f`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-shell-package-metadata](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-shell-package-metadata).
+Local branch: `dspot/propose-shell-package-metadata`; head `a4a6f73de936f396e3438ec1a4a184cdf135b13f`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-shell-package-metadata`.
 
 Full internal PR draft for the owner:
 
@@ -1108,8 +1110,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-captured-output-names`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-captured-output-names); head `e25c2d3f0f329e1520495c677da78fe4b1ed7b1a`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-captured-output-names](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-captured-output-names).
+Local branch: `dspot/propose-captured-output-names`; head `e25c2d3f0f329e1520495c677da78fe4b1ed7b1a`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-captured-output-names`.
 
 Full internal PR draft for the owner:
 
@@ -1153,8 +1155,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-duration-balanced-shards`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-duration-balanced-shards); head `60961a950ab2023d949eae75d39a6264e2249e26`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-duration-balanced-shards](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-duration-balanced-shards).
+Local branch: `dspot/propose-duration-balanced-shards`; head `60961a950ab2023d949eae75d39a6264e2249e26`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-duration-balanced-shards`.
 
 Full internal PR draft for the owner:
 
@@ -1198,8 +1200,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-typescript-program-selection`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-program-selection); head `962b1cc0ae0fa5fae382e31a6e520b66fadcb9cc`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-typescript-program-selection](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-program-selection).
+Local branch: `dspot/propose-typescript-program-selection`; head `962b1cc0ae0fa5fae382e31a6e520b66fadcb9cc`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-program-selection`.
 
 Full internal PR draft for the owner:
 
@@ -1243,8 +1245,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-typescript-config-data`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-typescript-config-data); head `99f261a2e5c6988f27a9e01916a90c13a7948020`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-typescript-config-data](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-config-data).
+Local branch: `dspot/propose-typescript-config-data`; head `99f261a2e5c6988f27a9e01916a90c13a7948020`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-typescript-config-data`.
 
 Prerequisite: `dspot/propose-typescript-program-selection`; inspect the incremental diff against that parent.
 
@@ -1290,8 +1292,8 @@ The downstream source and tests were generated with LLM assistance and reviewed 
 
 **Decision: still needed.** Prepared code branch; qualification incomplete.
 
-Branch: [`dspot/propose-docker-archive-staging`](https://github.com/DSpotDevelopers/pants/tree/dspot/propose-docker-archive-staging); head `e1f86fe83c6909e709226185b486734cdff14580`.
-Compare: [pantsbuild main…DSpotDevelopers dspot/propose-docker-archive-staging](https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-archive-staging).
+Local branch: `dspot/propose-docker-archive-staging`; head `e1f86fe83c6909e709226185b486734cdff14580`. Publishing this branch was rejected.
+Intended compare after publication: `https://github.com/pantsbuild/pants/compare/main...DSpotDevelopers:dspot/propose-docker-archive-staging`.
 
 Full internal PR draft for the owner:
 
