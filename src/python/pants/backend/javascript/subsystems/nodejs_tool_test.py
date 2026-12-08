@@ -181,8 +181,9 @@ def test_execute_process_with_package_manager_version_from_resolve_package_manag
         pytest.param(Path(__file__).parent / "package-lock.json", "npm", id="npm_resolve"),
     ],
 )
+@pytest.mark.parametrize("immutable", [False, True])
 def test_resolve_dictates_version(
-    rule_runner: RuleRunner, lockfile_path: Path, package_manager: str
+    rule_runner: RuleRunner, lockfile_path: Path, package_manager: str, immutable: bool
 ):
     rule_runner.write_files(
         {
@@ -201,11 +202,17 @@ def test_resolve_dictates_version(
         env_inherit={"PATH"},
     )
     tool = rule_runner.request(CowsayTool, [])
-    result = rule_runner.request(
-        ProcessResult,
-        [tool.request(("--version",), EMPTY_DIGEST, "Cowsay version", LogLevel.DEBUG)],
+    request = dataclasses.replace(
+        tool.request(("--version",), EMPTY_DIGEST, "Cowsay version", LogLevel.DEBUG),
+        immutable_package_store=immutable,
     )
+    process = rule_runner.request(Process, [request])
+    assert ("node_modules/.pnpm" in process.immutable_input_digests) == (
+        immutable and package_manager == "pnpm"
+    )
+    result = rule_runner.request(ProcessResult, [process])
     assert result.stdout == b"1.6.0\n"
+
 
 
 def request_package_manager_version_for_tool(

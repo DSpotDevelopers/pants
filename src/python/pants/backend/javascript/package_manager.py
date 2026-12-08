@@ -25,6 +25,7 @@ class PackageManager:
     extra_env: FrozenDict[str, str]
     pack_archive_format: str
     extra_caches: FrozenDict[str, str]
+    immutable_store_directory: str | None = None
 
     @classmethod
     def from_string(cls, string: str) -> PackageManager:
@@ -66,6 +67,7 @@ class PackageManager:
             extra_env=FrozenDict({"PNPM_HOME": "{chroot}/._pnpm_home"}),
             pack_archive_format="{}-{}.tgz",
             extra_caches=FrozenDict({"pnpm_home": "._pnpm_home"}),
+            immutable_store_directory="node_modules/.pnpm",
         )
 
     @classmethod
