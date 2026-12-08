@@ -742,8 +742,7 @@ def test_generated_typescript_config_data_dependencies(generated: str, type_erro
     from pants.core.goals import package
     from pants.core.target_types import FileTarget
     from pants.core.util_rules import archive
-    from pants.engine.internals.scheduler import ExecutionError
-from pants.engine.rules import QueryRule
+    from pants.engine.rules import QueryRule
     from pants.testutil.rule_runner import RuleRunner
 
     runner = RuleRunner(
