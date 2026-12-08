@@ -7,7 +7,6 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 use tonic::Code;
@@ -116,6 +115,7 @@ async fn test_sandboxer_service_missing_digest() {
             &sandbox_path,
             &DirectoryDigest::from_persisted_digest(dir_digest.as_digest()),
             &[],
+            false,
         )
         .await
         .unwrap_err();
