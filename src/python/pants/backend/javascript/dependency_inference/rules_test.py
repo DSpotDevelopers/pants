@@ -50,7 +50,6 @@ def rule_runner() -> RuleRunner:
             QueryRule(InferredDependencies, (InferNodePackageDependenciesRequest,)),
             QueryRule(InferredDependencies, (InferJSDependenciesRequest,)),
             QueryRule(InferredDependencies, (InferStylesheetDependenciesRequest,)),
-            QueryRule(TransitiveTargets, (TransitiveTargetsRequest,)),
         ],
         target_types=[
             *package_json.target_types(),
@@ -969,6 +968,8 @@ def get_inferred_stylesheet_dependencies(rule_runner: RuleRunner, address: Addre
 def given_design_package_and_app(rule_runner: RuleRunner, app_css: str) -> None:
     rule_runner.write_files(
         {
+            "BUILD": "package_json()",
+            "package.json": given_package_with_workspaces("project", "0.0.1", "packages/*", "apps/*"),
             "packages/design/BUILD": "package_json()\nfiles(name='data', sources=['*.css'])",
             "packages/design/package.json": given_package(
                 "@flowsev/design", "0.0.1", exports={".": "./index.css"}
