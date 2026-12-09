@@ -34,7 +34,7 @@ from pants.engine.internals.graph import (
     warn_deprecated_field_type,
 )
 from pants.engine.internals.graph import transitive_targets as transitive_targets_get
-from pants.engine.internals.native_engine import AddressParseException, FilespecMatcher
+from pants.engine.internals.native_engine import AddressParseException, Filespec, FilespecMatcher
 from pants.engine.internals.parametrize import Parametrize, _TargetParametrizationsRequest
 from pants.engine.internals.scheduler import ExecutionError
 from pants.engine.intrinsics import digest_to_snapshot, get_digest_contents
@@ -949,7 +949,7 @@ def test_owners_multiple_owners(owners_rule_runner: RuleRunner) -> None:
     )
 
 
-def test_owners_reuse_generated_source_candidates(
+def test_owners_match_only_indexed_source_candidates(
     owners_rule_runner: RuleRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     count = 0
@@ -972,9 +972,39 @@ def test_owners_reuse_generated_source_candidates(
             [f"demo/f{i}.txt"],
             expected={Address("", target_name="all", relative_file_path=f"demo/f{i}.txt")},
         )
-    assert count <= 32, (
-        "source queries must share the generated candidates instead of rescanning them"
+    assert count == 4, (
+        "source queries must construct matchers only for possible owners, not every indexed target"
     )
+
+
+def test_owners_share_ancestor_index_across_directories(
+    owners_rule_runner: RuleRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    count = 0
+
+    def counted_filespec(self: MockSingleSourceField) -> Filespec:
+        nonlocal count
+        count += 1
+        return super(MockSingleSourceField, self).filespec
+
+    monkeypatch.setattr(MockSingleSourceField, "filespec", property(counted_filespec))
+    owners_rule_runner.write_files(
+        {
+            "BUILD": "generator(name='all', sources=['**/*.txt'])",
+            **{f"demo/d{i}/f{j}.txt": "" for i in range(4) for j in range(8)},
+            **{f"demo/d{i}/BUILD": "target(name='local', sources=['f0.txt'])" for i in range(4)},
+        }
+    )
+    for i in range(4):
+        assert_owners(
+            owners_rule_runner,
+            [f"demo/d{i}/f0.txt"],
+            expected={
+                Address("", target_name="all", relative_file_path=f"demo/d{i}/f0.txt"),
+                Address(f"demo/d{i}", target_name="local"),
+            },
+        )
+    assert count == 32, "sibling directories must share their ancestor's indexed source paths"
 
 
 @pytest.mark.parametrize("exists", [False, True])
