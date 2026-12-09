@@ -34,7 +34,7 @@ from pants.engine.internals.graph import (
     warn_deprecated_field_type,
 )
 from pants.engine.internals.graph import transitive_targets as transitive_targets_get
-from pants.engine.internals.native_engine import AddressParseException
+from pants.engine.internals.native_engine import AddressParseException, FilespecMatcher
 from pants.engine.internals.parametrize import Parametrize, _TargetParametrizationsRequest
 from pants.engine.internals.scheduler import ExecutionError
 from pants.engine.intrinsics import digest_to_snapshot, get_digest_contents
@@ -946,6 +946,56 @@ def test_owners_multiple_owners(owners_rule_runner: RuleRunner) -> None:
             Address("demo", target_name="generator-f2", relative_file_path="f2.txt"),
             Address("demo", target_name="not-generator-f2"),
         },
+    )
+
+
+def test_owners_reuse_generated_source_candidates(
+    owners_rule_runner: RuleRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    count = 0
+
+    def counted_matcher(self: MockSingleSourceField) -> FilespecMatcher:
+        nonlocal count
+        count += 1
+        return super(MockSingleSourceField, self).filespec_matcher
+
+    monkeypatch.setattr(MockSingleSourceField, "filespec_matcher", property(counted_matcher))
+    owners_rule_runner.write_files(
+        {
+            "BUILD": "generator(name='all', sources=['**/*.txt'])",
+            **{f"demo/f{i}.txt": "" for i in range(32)},
+        }
+    )
+    for i in range(4):
+        assert_owners(
+            owners_rule_runner,
+            [f"demo/f{i}.txt"],
+            expected={Address("", target_name="all", relative_file_path=f"demo/f{i}.txt")},
+        )
+    assert count <= 32, "source queries must share the generated candidates instead of rescanning them"
+
+
+@pytest.mark.parametrize("exists", [False, True])
+@pytest.mark.parametrize(
+    "pattern", ["demo/f.txt", "demo/./f.txt", "demo//f.txt", "demo/*.txt", "demo/?.txt", "demo/[fg].txt"]
+)
+def test_owners_literal_and_glob_patterns(
+    owners_rule_runner: RuleRunner, exists: bool, pattern: str
+) -> None:
+    owners_rule_runner.write_files(
+        {
+            "BUILD": (
+                f"target(name='owner', sources=[{pattern!r}])\n"
+                f"target(name='excluded', sources=[{pattern!r}, '!demo/f.txt'])\n"
+                "target(name='no_sources')\n"
+            ),
+            **({"demo/f.txt": ""} if exists else {}),
+        }
+    )
+    assert_owners(
+        owners_rule_runner,
+        ["demo/f.txt"],
+        expected={Address("", target_name="owner")},
     )
 
 
