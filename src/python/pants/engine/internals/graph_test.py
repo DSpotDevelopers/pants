@@ -972,12 +972,15 @@ def test_owners_reuse_generated_source_candidates(
             [f"demo/f{i}.txt"],
             expected={Address("", target_name="all", relative_file_path=f"demo/f{i}.txt")},
         )
-    assert count <= 32, "source queries must share the generated candidates instead of rescanning them"
+    assert count <= 32, (
+        "source queries must share the generated candidates instead of rescanning them"
+    )
 
 
 @pytest.mark.parametrize("exists", [False, True])
 @pytest.mark.parametrize(
-    "pattern", ["demo/f.txt", "demo/./f.txt", "demo//f.txt", "demo/*.txt", "demo/?.txt", "demo/[fg].txt"]
+    "pattern",
+    ["demo/f.txt", "demo/./f.txt", "demo//f.txt", "demo/*.txt", "demo/?.txt", "demo/[fg].txt"],
 )
 def test_owners_literal_and_glob_patterns(
     owners_rule_runner: RuleRunner, exists: bool, pattern: str
@@ -997,6 +1000,22 @@ def test_owners_literal_and_glob_patterns(
         ["demo/f.txt"],
         expected={Address("", target_name="owner")},
     )
+
+
+def test_owners_index_changes_with_sources(owners_rule_runner: RuleRunner) -> None:
+    owners_rule_runner.write_files(
+        {
+            "demo/BUILD": "target(name='owner', sources=['f.txt'])",
+            "demo/f.txt": "",
+            "demo/g.txt": "",
+        }
+    )
+    owner = {Address("demo", target_name="owner")}
+    assert_owners(owners_rule_runner, ["demo/f.txt"], expected=owner)
+    assert_owners(owners_rule_runner, ["demo/g.txt"], expected=set())
+    owners_rule_runner.write_files({"demo/BUILD": "target(name='owner', sources=['g.txt'])"})
+    assert_owners(owners_rule_runner, ["demo/f.txt"], expected=set())
+    assert_owners(owners_rule_runner, ["demo/g.txt"], expected=owner)
 
 
 def test_owners_build_file(owners_rule_runner: RuleRunner) -> None:

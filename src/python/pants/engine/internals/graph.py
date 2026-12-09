@@ -1234,6 +1234,47 @@ def find_source_blocks_owners(
     return Owners(owners)
 
 
+@dataclass(frozen=True)
+class _OwnersCandidateRequest:
+    targets: tuple[Target, ...]
+
+
+@dataclass(frozen=True)
+class _OwnersCandidateIndex:
+    matchers: tuple[native_engine.FilespecMatcher, ...]
+    literal_paths: FrozenDict[str, tuple[int, ...]]
+    wildcard_indexes: tuple[int, ...]
+
+    def candidates(self, paths: Iterable[str]) -> list[int]:
+        indexes = set(self.wildcard_indexes)
+        for path in paths:
+            indexes.update(self.literal_paths.get(str(PurePath(path)), ()))
+        return sorted(indexes)
+
+
+@rule
+def index_owners_candidates(request: _OwnersCandidateRequest) -> _OwnersCandidateIndex:
+    # Ancestor generators can own thousands of files. Their expanded candidates are the same
+    # across source queries in a directory: index them once, instead of matching all of them
+    # again for each imported file. The native matcher still decides exclusions and glob semantics.
+    literal_paths: dict[str, list[int]] = defaultdict(list)
+    wildcard_indexes = []
+    matchers = []
+    for index, target in enumerate(request.targets):
+        sources = target.get(SourcesField)
+        matchers.append(sources.filespec_matcher)
+        for pattern in sources.filespec.includes:
+            if any(character in pattern for character in "*?[\\"):
+                wildcard_indexes.append(index)
+                break
+            literal_paths[str(PurePath(pattern))].append(index)
+    return _OwnersCandidateIndex(
+        tuple(matchers),
+        FrozenDict((path, tuple(indexes)) for path, indexes in literal_paths.items()),
+        tuple(wildcard_indexes),
+    )
+
+
 @rule(desc="Find which targets own certain files", _masked_types=[EnvironmentName])
 async def find_owners(
     owners_request: OwnersRequest,
@@ -1298,6 +1339,11 @@ async def find_owners(
     )
     live_candidate_tgts, deleted_candidate_tgts = await concurrently(live_get, deleted_get)
 
+    live_index, deleted_index = await concurrently(
+        index_owners_candidates(_OwnersCandidateRequest(tuple(targets)))
+        for targets in (live_candidate_tgts, deleted_candidate_tgts)
+    )
+
     result = set()
     unmatched_sources = set(owners_request.sources)
     for live in (True, False):
@@ -1305,9 +1351,11 @@ async def find_owners(
         if live:
             candidate_tgts = live_candidate_tgts
             sources_set = live_files
+            candidate_index = live_index
         else:
             candidate_tgts = deleted_candidate_tgts
             sources_set = deleted_files
+            candidate_index = deleted_index
 
         # Ordinary file ownership uses source patterns, not BUILD-file addresses. Requesting every
         # candidate's BUILD file here retains a dense dependency graph for unrelated file queries.
@@ -1324,10 +1372,15 @@ async def find_owners(
             else ()
         )
 
-        for index, candidate_tgt in enumerate(candidate_tgts):
-            matching_files = set(
-                candidate_tgt.get(SourcesField).filespec_matcher.matches(list(sources_set))
-            )
+        candidate_indexes = (
+            range(len(candidate_tgts))
+            if owners_request.match_if_owning_build_file_included_in_sources
+            else candidate_index.candidates(sources_set)
+        )
+        paths = list(sources_set)
+        for index in candidate_indexes:
+            candidate_tgt = candidate_tgts[index]
+            matching_files = set(candidate_index.matchers[index].matches(paths))
 
             if not matching_files and not (
                 owners_request.match_if_owning_build_file_included_in_sources
