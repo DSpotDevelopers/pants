@@ -46,6 +46,7 @@ The full-goal controls cover both behaviours and an unchanged second pass.
 | 28 | An ESLint lint backend, `pants.backend.experimental.javascript.lint.eslint` (`backend/javascript/lint/eslint`, only `register.py` under `experimental`, as Prettier): `pants lint` runs ESLint on JS/TS/TSX/JSX sources and tests from the flat config (`eslint.config.*`) and the suppressions baseline (`eslint-suppressions.json`) of their project, with the configuration's own imports staged; `[eslint].install_from_resolve` runs the resolve's own ESLint and plugins; `skip_eslint` opts a target out | DSpot's own (TODO-10834): the company's TS/JS lint step is a CI script outside Pants because stock 2.33.2 has no ESLint backend; upstream's candidate is pantsbuild/pants#22663 (open, same backend name) | Drop it when a pinned upstream release ships an ESLint lint backend under this name that stages the flat config with its imports and the suppressions file, runs from a resolve, and passes `rules_integration_test.py`. |
 
 | 29 | Source ownership indexes literal source patterns once for each immutable resolved candidate set, rather than rescanning every generated source for every file request. Wildcards and exclusions still use the native matcher; BUILD-file ownership still considers every candidate. (`engine/internals/graph.py` and its existing tests) | DSpot's own: a company planning profile found 7,533,513 candidate checks for 2,092 requests; the root BUILD census alone contributed 5,061,980. The native regression fails with 128 field visits instead of at most 32 before repair. | Drop it when a pinned upstream release avoids rescanning literal generated-source candidates, passes the ownership controls and preserves the exact company selection. |
+| 30 | Completed `LockedMap` memo-cache reads use the ready cell without releasing and reacquiring the interpreter lock or reconciling an entry they did not insert (`engine/src/externs/memo.rs`). Misses, pending initialization and contended map locks keep the detached initialization path. | DSpot native graph profile: target generation repeatedly reads class/field metadata through this cache, with interpreter attachment dominating worker samples. | Drop it when a pinned upstream release avoids interpreter handoffs on completed memo reads and passes the cache, concurrency and key-release controls. |
 
 JSON compiler inputs use stock `file` targets with explicit dependencies. The compiler no longer
 collects `resource` targets as JSON inputs; the existing file-target compiler test covers this path.
@@ -224,3 +225,23 @@ deleted sources and existing BUILD-file behaviour. No new release or company pin
 source change. Exit: remove patch 29 when a pinned upstream release provides equivalent indexed
 ownership and passes these controls plus the exact company selection comparison. Rollback: revert
 this source change and its consuming pin. Hosted company planning qualification remains required.
+
+## Completed memo-cache reads (patch 30)
+
+Graph construction generates file targets concurrently. Each target reads memoized class and field
+metadata, but `LockedMap.get_or_insert` previously detached from Python even when a value was already
+ready, then attached again to clone the result. It also reconciled the key a second time on every read,
+although reconciliation is needed only after populating an entry. Those handoffs turn cache hits into
+interpreter-lock contention between rule workers.
+
+A completed cell now returns its value under a nonblocking map read while still attached to Python.
+An unavailable map lock, an absent entry or an unfinished cell uses the existing detached initialization
+path. No thread blocks on the map or another thread's initialization while holding the interpreter.
+The map, exactly-once computation, failed-computation retry semantics and invalidation helpers stay the
+same. Removed: the interpreter handoff and redundant reconciliation from completed cache reads.
+
+Exit: remove patch 30 when a pinned upstream release supplies that behavior and passes the memoization,
+concurrent-initialization, invalidation and key-release controls. No upstream submission is claimed;
+external contributions belong to the owner. Rollback: revert this change and its consuming pin. The
+standalone native probe and local graph experiment do not qualify a complete release: the fork's own
+native build/CI and hosted company before/after on the same change remain required before adoption.

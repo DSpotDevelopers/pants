@@ -49,6 +49,14 @@ impl LockedMap {
         compute: Py<PyAny>,
     ) -> PyResult<Py<PyAny>> {
         let id = self.intern(py, &key)?;
+        // A ready cell needs neither initialization nor reconciliation. Do not detach just to
+        // read it: concurrent rule threads would contend for the interpreter on every cache hit.
+        // Never block on the map while attached, since a writer may need Python to finish.
+        if let Some(map) = self.map.try_read() {
+            if let Some(value) = map.get(&id).and_then(|cell| cell.get()) {
+                return Ok(value.clone_ref(py));
+            }
+        }
         let value = py.detach(move || {
             self.get_or_insert_with(id, || Python::attach(|py| compute.call0(py)))
         })?;
@@ -167,7 +175,7 @@ mod tests {
     use super::LockedMap;
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
-    use pyo3::types::PyDictMethods;
+    use pyo3::types::{PyDict, PyDictMethods};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Barrier, Condvar, Mutex};
     use std::thread;
@@ -191,6 +199,42 @@ mod tests {
 
     fn intern(cache: &LockedMap, key: &Py<PyAny>) -> u64 {
         Python::attach(|py| cache.intern(py, key).unwrap())
+    }
+
+    #[test]
+    fn cached_read_does_not_reintern_key() {
+        Python::initialize();
+        Python::attach(|py| {
+            let globals = PyDict::new(py);
+            py.run(
+                c"class Key:\n    calls = 0\n    def __hash__(self):\n        self.calls += 1\n        return 0\nkey = Key()",
+                Some(&globals),
+                None,
+            )
+            .unwrap();
+            let key = globals.get_item("key").unwrap().unwrap().unbind();
+            let compute = py.eval(c"lambda: 7", None, None).unwrap().unbind();
+            let cache = LockedMap::__new__(py).unwrap();
+            cache
+                .get_or_insert(py, key.clone_ref(py), compute.clone_ref(py))
+                .unwrap();
+            key.setattr(py, "calls", 0).unwrap();
+            assert_eq!(
+                7,
+                cache
+                    .get_or_insert(py, key.clone_ref(py), compute)
+                    .unwrap()
+                    .extract::<i64>(py)
+                    .unwrap()
+            );
+            assert_eq!(
+                1,
+                key.getattr(py, "calls")
+                    .unwrap()
+                    .extract::<i64>(py)
+                    .unwrap()
+            );
+        });
     }
 
     fn wait_for_all(started: &Arc<(Mutex<usize>, Condvar)>, total: usize) {
