@@ -1241,15 +1241,15 @@ class _OwnersCandidateRequest:
 
 @dataclass(frozen=True)
 class _OwnersCandidateIndex:
-    matchers: tuple[native_engine.FilespecMatcher, ...]
+    targets: tuple[Target, ...]
     literal_paths: FrozenDict[str, tuple[int, ...]]
     wildcard_indexes: tuple[int, ...]
 
-    def candidates(self, paths: Iterable[str]) -> list[int]:
+    def candidates(self, paths: Iterable[str]) -> list[Target]:
         indexes = set(self.wildcard_indexes)
         for path in paths:
             indexes.update(self.literal_paths.get(str(PurePath(path)), ()))
-        return sorted(indexes)
+        return [self.targets[index] for index in sorted(indexes)]
 
 
 @rule
@@ -1259,17 +1259,15 @@ def index_owners_candidates(request: _OwnersCandidateRequest) -> _OwnersCandidat
     # again for each imported file. The native matcher still decides exclusions and glob semantics.
     literal_paths: dict[str, list[int]] = defaultdict(list)
     wildcard_indexes = []
-    matchers = []
     for index, target in enumerate(request.targets):
         sources = target.get(SourcesField)
-        matchers.append(sources.filespec_matcher)
         for pattern in sources.filespec.includes:
             if any(character in pattern for character in "*?[\\"):
                 wildcard_indexes.append(index)
                 break
             literal_paths[str(PurePath(pattern))].append(index)
     return _OwnersCandidateIndex(
-        tuple(matchers),
+        request.targets,
         FrozenDict((path, tuple(indexes)) for path, indexes in literal_paths.items()),
         tuple(wildcard_indexes),
     )
@@ -1339,23 +1337,37 @@ async def find_owners(
     )
     live_candidate_tgts, deleted_candidate_tgts = await concurrently(live_get, deleted_get)
 
-    live_index, deleted_index = await concurrently(
-        index_owners_candidates(_OwnersCandidateRequest(tuple(targets)))
+    def grouped_candidates(targets: Iterable[Target]) -> tuple[_OwnersCandidateRequest, ...]:
+        # Sibling queries share ancestor targets but have different local targets. Index each
+        # declaring directory independently so its paths are not copied into every descendant's
+        # combined candidate set. Canonical order also shares a group when queries encounter it
+        # in different orders. The target values still provide ordinary cache invalidation.
+        by_directory: dict[str, list[Target]] = defaultdict(list)
+        for target in targets:
+            by_directory[target.address.spec_path].append(target)
+        return tuple(
+            _OwnersCandidateRequest(tuple(sorted(group, key=lambda target: target.address)))
+            for group in by_directory.values()
+        )
+
+    live_indexes, deleted_indexes = await concurrently(
+        concurrently(index_owners_candidates(request) for request in grouped_candidates(targets))
         for targets in (live_candidate_tgts, deleted_candidate_tgts)
     )
 
     result = set()
     unmatched_sources = set(owners_request.sources)
     for live in (True, False):
-        candidate_tgts: Sequence[Target]
-        if live:
-            candidate_tgts = live_candidate_tgts
-            sources_set = live_files
-            candidate_index = live_index
-        else:
-            candidate_tgts = deleted_candidate_tgts
-            sources_set = deleted_files
-            candidate_index = deleted_index
+        sources_set = live_files if live else deleted_files
+        candidate_tgts = tuple(
+            target
+            for index in (live_indexes if live else deleted_indexes)
+            for target in (
+                index.targets
+                if owners_request.match_if_owning_build_file_included_in_sources
+                else index.candidates(sources_set)
+            )
+        )
 
         # Ordinary file ownership uses source patterns, not BUILD-file addresses. Requesting every
         # candidate's BUILD file here retains a dense dependency graph for unrelated file queries.
@@ -1372,15 +1384,9 @@ async def find_owners(
             else ()
         )
 
-        candidate_indexes = (
-            range(len(candidate_tgts))
-            if owners_request.match_if_owning_build_file_included_in_sources
-            else candidate_index.candidates(sources_set)
-        )
         paths = list(sources_set)
-        for index in candidate_indexes:
-            candidate_tgt = candidate_tgts[index]
-            matching_files = set(candidate_index.matchers[index].matches(paths))
+        for index, candidate_tgt in enumerate(candidate_tgts):
+            matching_files = set(candidate_tgt.get(SourcesField).filespec_matcher.matches(paths))
 
             if not matching_files and not (
                 owners_request.match_if_owning_build_file_included_in_sources
