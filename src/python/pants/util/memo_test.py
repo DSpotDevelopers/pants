@@ -167,6 +167,26 @@ def test_clear():
     assert [2, 3, 2, 3] == calculations
 
 
+def test_cached_call_only_looks_up_key_once() -> None:
+    class Key:
+        lookups = 0
+
+        def __hash__(self) -> int:
+            self.lookups += 1
+            return 0
+
+    @memoized(key_factory=lambda key: key)
+    def identity(key: Key) -> Key:
+        return key
+
+    key = Key()
+    assert identity(key) is key
+    key.lookups = 0
+    for _ in range(4):
+        assert identity(key) is key
+    assert key.lookups == 4, "cached reads must not reconcile a value they did not insert"
+
+
 def test_concurrent_same_key_calls_wait_for_cached_value() -> None:
     ready = threading.Barrier(8)
     started = threading.Event()
