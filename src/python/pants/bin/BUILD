@@ -52,6 +52,7 @@ target(
         "src/python/pants/backend/experimental/java/debug_goals",
         "src/python/pants/backend/experimental/java/lint/google_java_format",
         "src/python/pants/backend/experimental/javascript",
+        "src/python/pants/backend/experimental/javascript/lint/eslint",
         "src/python/pants/backend/experimental/javascript/lint/prettier",
         "src/python/pants/backend/experimental/k8s",
         "src/python/pants/backend/experimental/kotlin",
