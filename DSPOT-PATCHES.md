@@ -45,7 +45,7 @@ The full-goal controls cover both behaviours and an unchanged second pass.
 | 27 | Ordinary source-ownership queries do not request every candidate's BUILD-file address when BUILD-file matching is disabled (`engine/internals/graph.py` and its existing tests). | DSpot's own; TODO-794 native company selector control: peak process RSS 2127.40 -> 1666.31 MiB, with 3015 byte-identical addresses. Whole-part qualification remains required. | Drop it when a pinned upstream release avoids these unused ownership dependencies and passes the ordinary-file and requested-BUILD-file native graph controls. |
 | 28 | An ESLint lint backend, `pants.backend.experimental.javascript.lint.eslint` (`backend/javascript/lint/eslint`, only `register.py` under `experimental`, as Prettier): `pants lint` runs ESLint on JS/TS/TSX/JSX sources and tests from the flat config (`eslint.config.*`) and the suppressions baseline (`eslint-suppressions.json`) of their project, with the configuration's own imports staged; `[eslint].install_from_resolve` runs the resolve's own ESLint and plugins; `skip_eslint` opts a target out | DSpot's own (TODO-10834): the company's TS/JS lint step is a CI script outside Pants because stock 2.33.2 has no ESLint backend; upstream's candidate is pantsbuild/pants#22663 (open, same backend name) | Drop it when a pinned upstream release ships an ESLint lint backend under this name that stages the flat config with its imports and the suppressions file, runs from a resolve, and passes `rules_integration_test.py`. |
 
-| 29 | Source ownership indexes literal source patterns once for each immutable resolved candidate set, rather than rescanning every generated source for every file request. Wildcards and exclusions still use the native matcher; BUILD-file ownership still considers every candidate. (`engine/internals/graph.py` and its existing tests) | DSpot's own: a company planning profile found 7,533,513 candidate checks for 2,092 requests; the root BUILD census alone contributed 5,061,980. The native regression fails with 128 field visits instead of at most 32 before repair. | Drop it when a pinned upstream release avoids rescanning literal generated-source candidates, passes the ownership controls and preserves the exact company selection. |
+| 29 | Source ownership indexes literal source patterns once for each declaring directory's canonical candidate set, rather than rescanning every generated source or copying ancestor indexes for every file request. Wildcards and exclusions still use the native matcher; BUILD-file ownership still considers every candidate. (`engine/internals/graph.py` and its existing tests) | DSpot's own: a company planning profile found 7,533,513 candidate checks for 2,092 requests; the root BUILD census alone contributed 5,061,980. The native regression fails with 128 field visits instead of at most 32 before repair. | Drop it when a pinned upstream release avoids rescanning literal generated-source candidates, passes the ownership controls and preserves the exact company selection. |
 | 30 | Completed `LockedMap` memo-cache reads use the ready cell without releasing and reacquiring the interpreter lock or reconciling an entry they did not insert (`engine/src/externs/memo.rs`). Misses, pending initialization and contended map locks keep the detached initialization path. | DSpot native graph profile: target generation repeatedly reads class/field metadata through this cache, with interpreter attachment dominating worker samples. | Drop it when a pinned upstream release avoids interpreter handoffs on completed memo reads and passes the cache, concurrency and key-release controls. |
 
 JSON compiler inputs use stock `file` targets with explicit dependencies. The compiler no longer
@@ -211,8 +211,11 @@ Ancestor BUILD generators may own thousands of files outside a requested file's 
 those generators is already cached, but matching each expanded candidate for each imported file was
 quadratic in the number of source requests and generated files. Each tiny native matcher call also
 detaches and reattaches to Python, amplifying that unnecessary work under concurrent ownership queries.
-The rule now indexes literal include paths in the scheduler's ordinary immutable-input cache. Queries
-only call the unchanged native matcher for possible literal owners and wildcard candidates. Native
+The rule now indexes literal include paths per declaring directory in the scheduler's ordinary
+immutable-input cache. Sibling queries share their ancestors' indexes instead of retaining a new copy
+of every ancestor path with each different local candidate set. Queries construct and call the
+unchanged native matcher only for possible literal owners and wildcard candidates; indexes retain
+the existing target tuple, not an eagerly constructed matcher tuple. Native
 matching still decides exclusions and normalized/escaped glob semantics. Live/deleted candidate
 resolution, global filters, BUILD ownership, source blocks and unmatched-source reporting are unchanged.
 The index follows the candidate value, so a BUILD or source edit creates a new index through normal
@@ -220,7 +223,8 @@ invalidation. No repository-specific target, glob, exception or selection policy
 
 This removes the repeated literal-candidate matching loop. The index is required to remove that work;
 changing company census inputs would leave the same defect for any other ancestor generator. Tests
-cover repeated queries, changed source declarations, literal/normalized/glob patterns, exclusions,
+cover shared ancestor indexes, lazy matcher construction, changed source declarations,
+literal/normalized/glob patterns, exclusions,
 deleted sources and existing BUILD-file behaviour. No new release or company pin is claimed by this
 source change. Exit: remove patch 29 when a pinned upstream release provides equivalent indexed
 ownership and passes these controls plus the exact company selection comparison. Rollback: revert
