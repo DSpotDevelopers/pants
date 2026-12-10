@@ -1,0 +1,36 @@
+Queue item 465 / TODO-11841. TypeScript discovery root fix in the existing Pants backend.
+Source repo: DSpotDevelopers/pants, base cf87af7 on dspot/2.33.2-patched; branch fix/typescript-program-discovery.
+Company source remains unchanged; its existing author checkout was reused on ci/typescript-discovery from origin/main (4784ca225dd6).
+Assignment: CODEX-N-11841-1.md, sha256 prefix 4cf98e8a6f0bc977; DAFNY agrees, codex-r (owner:developer-33) owns the module and is asked to review.
+Profile: https://github.com/DSpotDevelopers/dspot-company-data/blob/07ad7cae2056/findings.md
+Hosted before: run 48407274833, job 148687039404: discovery 28 serial processes /31.9 displayed seconds; enclosing native lint/check/test step 387 seconds.
+Hosted after and company adoption are not measured/delivered by the source prerequisite alone.
+
+Local command environment (all Python tests/tools through Pants):
+PATH=/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/bin:/usr/local/bin:/usr/bin:/bin
+PANTS_VERSION=2.33.2+dspot.27
+PANTS_BOOTSTRAP_URLS=/jobs/codex-n-r1-20261101/outbox/queue-456/local-bootstrap-urls.json
+PANTS_RULE_THREADS_CORE=2
+PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=1
+/usr/local/bin/pants --no-pantsd --no-watch-filesystem '--backend-packages=-["pants_explorer.server", "internal_plugins.test_lockfile_fixtures"]' <goals and targets>
+The two optional self-hosting plugins require FastAPI/pytest in the launcher environment and are absent from the packaged release. No selected suite is skipped. The test process receives the repo's pinned pytest dependencies. Published +dspot.27 native artifacts are unpacked only as local ignored test resources; no Rust source/build change.
+
+Red: test src/python/pants/backend/typescript/goals/check_inputs_test.py --pytest-args='-k reference_discovery'
+At aac72bf both layouts find the asserted program/source/reference closure and compile successfully, then fail solely on 29 process calls vs expected 2.
+Green: same red cells pass with one discovery plus one compiler call.
+Independent oracle: each of the 28 batch file lists is JSON-encoded and byte-compared with its own serial tsc --showConfig query in the same sandbox. Oracle invocations are test-only, outside the two production calls.
+Additional cells: arbitrary unowned named-reference metadata; inherited files; include/exclude; nested/root Node project; missing reference and invalid option diagnostics.
+Surrounding suites: test src/python/pants/backend/typescript/goals/check_inputs_test.py src/python/pants/backend/typescript/goals/check_selection_test.py src/python/pants/backend/typescript/goals/check_test.py
+Final touched-file controls: fmt lint check src/python/pants/backend/typescript/goals/check.py src/python/pants/backend/typescript/goals/check_inputs_test.py
+Final input suite: test src/python/pants/backend/typescript/goals/check_inputs_test.py
+See saved logs for exact outcomes. The broader suites pass before the final test-only import/error-cell changes; the changed input suite and lint/check are repeated on those changes.
+
+Initial fixture/launcher attempts are not the red-first evidence: missing self-hosting plugin dependencies, interpreter discovery, invalid fixture target declarations and absent fixture config dependencies were corrected before committing the actual process-count red.
+The first lint/check found formatting and strict mypy test imports; final controls fix these with direct imports, without production exports or ignores.
+No hooks, full affected suites, timeouts, retry policy, shard, runner-class/capacity changes, new plugin/generator/control/debt entry, sys.path mutation or Python path loader. No subagents. No fmng, company checkout/data, production services, real accounting records, wFirma, judge or hook guard.
+
+Final source head: b751f26994f71372e455899ccac523b64a40c916, based on cf87af7f4e59fd5db330148cfedfe022aa250d67 (remote head confirmed unchanged before push).
+Final input suite: succeeds in 87.44 seconds. Final fmt/lint/check: passes including strict mypy on both source files. No further source change follows those checks.
+Cleanup includes the completed local RuleRunner tests' regenerable /tmp/immutable_inputs* directories created after this round began; each is owned by this user, has no keep/Git marker or foreign file, and has no process cwd/open descriptor/mapping before removal. Other /tmp contents and active caches stay protected. Initial budget measurements timed out while those test inputs remained; final usage is measured after cleanup.
+
+Company checkout restored to ci/pants-owners-index-release with no tracked edit; its inherited .keep remains. Source checkout is clean on the pushed fix branch after delivery. Cache allocation rows can share hardlinks; do not sum them as physical bytes freed. The final disk-budget output is authoritative. Active Pants stores and bootstrap installations were preserved.
