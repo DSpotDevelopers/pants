@@ -43,6 +43,7 @@ from pants.engine.target import (
 )
 from pants.testutil.rule_runner import RuleRunner, engine_error
 from pants.util.ordered_set import FrozenOrderedSet
+from pants.util.logging import LogLevel
 
 
 @pytest.fixture
@@ -94,6 +95,9 @@ def get_inferred_package_jsons_address(
 
 
 def test_infers_esmodule_js_dependencies(rule_runner: RuleRunner) -> None:
+    rule_runner.max_workunit_verbosity = LogLevel.TRACE
+    rule_runner.set_options([])
+    rule_runner.scheduler.enable_streaming_workunits()
     rule_runner.write_files(
         {
             "src/js/BUILD": dedent(
@@ -142,6 +146,20 @@ def test_infers_esmodule_js_dependencies(rule_runner: RuleRunner) -> None:
         Address("src/js", relative_file_path="moduleF.js", target_name="js"),
         Address("src/js", relative_file_path="moduleF.d.ts", target_name="ts"),
     }
+    units = rule_runner.scheduler.poll_workunits(LogLevel.TRACE)["completed"]
+    inference_spans = {
+        unit["span_id"]
+        for unit in units
+        if unit["name"].endswith(".infer_js_source_dependencies")
+    }
+    assert inference_spans
+    # Import resolution should submit engine requests directly. An anonymous coroutine for
+    # every import adds scheduling work even when its underlying queries are already cached.
+    assert not [
+        unit
+        for unit in units
+        if unit["name"] == "generator" and unit.get("parent_id") in inference_spans
+    ]
 
 
 def test_infers_esmodule_js_dependencies_from_ancestor_files(rule_runner: RuleRunner) -> None:
