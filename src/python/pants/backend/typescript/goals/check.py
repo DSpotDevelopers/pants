@@ -33,7 +33,12 @@ from pants.backend.typescript.target_types import (
     TypeScriptSourceField,
     TypeScriptTestSourceField,
 )
-from pants.backend.typescript.tsconfig import AllTSConfigs, TSConfig, construct_effective_ts_configs
+from pants.backend.typescript.tsconfig import (
+    AllTSConfigs,
+    TSConfig,
+    _clean_tsconfig_contents,
+    construct_effective_ts_configs,
+)
 from pants.base.build_root import BuildRoot
 from pants.build_graph.address import Address
 from pants.core.goals.check import CheckRequest, CheckResult, CheckResults, CheckSubsystem
@@ -70,6 +75,7 @@ from pants.engine.internals.selectors import concurrently
 from pants.engine.intrinsics import (
     create_digest,
     execute_process,
+    get_digest_contents,
     get_digest_entries,
     merge_digests,
     path_globs_to_digest,
@@ -468,6 +474,40 @@ class TypeScriptPrograms:
     config_files: tuple[str, ...]
 
 
+# Use the project's compiler for the same parse and serialization as tsc --showConfig,
+# loading TypeScript once for the entire reference graph. No source contents are parsed.
+_DISCOVER_PROGRAMS = r"""
+const ts = require('typescript');
+const path = require('node:path');
+const pending = JSON.parse(process.argv[1]);
+const programs = {};
+const extendedConfigs = new Map();
+const report = diagnostics => {
+    process.stderr.write(ts.formatDiagnostics(diagnostics, {
+        getCurrentDirectory: ts.sys.getCurrentDirectory,
+        getCanonicalFileName: file => file,
+        getNewLine: () => ts.sys.newLine,
+    }));
+    process.exit(1);
+};
+const host = {...ts.sys, onUnRecoverableConfigFileDiagnostic: d => report([d])};
+while (pending.length) {
+    const config = pending.shift();
+    if (Object.hasOwn(programs, config)) continue;
+    const parsed = ts.getParsedCommandLineOfConfigFile(config, {}, host, extendedConfigs);
+    if (parsed.errors.length) report(parsed.errors);
+    const program = ts.convertToTSConfig(parsed, config, ts.sys);
+    programs[config] = program;
+    for (const reference of program.references || []) {
+        let child = path.normalize(path.join(path.dirname(config), reference.path));
+        if (!child.endsWith('.json')) child = path.join(child, 'tsconfig.json');
+        pending.push(child);
+    }
+}
+process.stdout.write(JSON.stringify(programs));
+"""
+
+
 async def _select_tsconfig_programs(
     project: NodeJSProject,
     subsystem: TypeScriptSubsystem,
@@ -503,55 +543,79 @@ async def _select_tsconfig_programs(
             for source in selected_files
         )
     )
+    roots = tuple(os.path.relpath(path, project.root_dir or ".") for path in pending)
+    # References can name files beyond the tsconfig*.json glob. Materialize their
+    # metadata before starting the one compiler process; membership and diagnostics
+    # still belong to TypeScript. References are literal and are never inherited.
+    seen: set[str] = set()
+    while pending:
+        config_digest = await path_globs_to_digest(
+            PathGlobs(pending, glob_match_error_behavior=GlobMatchErrorBehavior.ignore),
+            **implicitly(),
+        )
+        input_digest = await merge_digests(MergeDigests([input_digest, config_digest]))
+        seen.update(pending)
+        pending = []
+        for content in await get_digest_contents(config_digest):
+            try:
+                document = json.loads(_clean_tsconfig_contents(content.content.decode("utf-8-sig")))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue  # The compiler reports malformed configuration below.
+            if not isinstance(document, dict) or not isinstance(
+                document.get("references", []), list
+            ):
+                continue
+            for reference in document.get("references", ()):
+                if not isinstance(reference, dict) or not isinstance(reference.get("path"), str):
+                    continue
+                child = os.path.normpath(
+                    os.path.join(os.path.dirname(content.path), reference["path"])
+                )
+                if not child.endswith(".json"):
+                    child = os.path.join(child, "tsconfig.json")
+                if child not in seen:
+                    pending.append(child)
+
+    request = subsystem.request(
+        args=("-e", _DISCOVER_PROGRAMS, json.dumps(roots)),
+        input_digest=input_digest,
+        description=f"Discover TypeScript programs in {project.root_dir or '.'}",
+        level=LogLevel.DEBUG,
+    )
+    process = await prepare_tool_process(
+        replace(
+            request,
+            binary_name="node",
+            resolve=project_resolve.resolve_name,
+            immutable_package_store=True,
+        ),
+        **implicitly(),
+    )
+    # Enumerate filenames without hydrating source blobs or following installed
+    # workspace symlink cycles. Real package files must retain their bytes.
+    existing_files = {entry.path for entry in await get_digest_entries(process.input_digest)}
+    inventory = await create_digest(
+        CreateDigest(
+            [FileContent(path, b"") for path in candidate_paths if path not in existing_files]
+        )
+    )
+    discovery_input = await merge_digests(MergeDigests([process.input_digest, inventory]))
+    result = await execute_process(
+        replace(process, input_digest=discovery_input, working_directory=project.root_dir),
+        **implicitly(),
+    )
+    if result.exit_code:
+        return CheckResult.from_fallible_process_result(
+            result,
+            partition_description=f"TypeScript configuration in {project.root_dir or '.'}",
+            output_simplifier=global_options.output_simplifier(),
+        )
     program_files: dict[str, set[str]] = {}
     references: dict[str, tuple[str, ...]] = {}
     selected: OrderedSet[str] = OrderedSet()
     source_paths = set(selected_files)
-    while pending:
-        path = pending.pop(0)
-        if path in program_files:
-            continue
-        relative_path = os.path.relpath(path, project.root_dir or ".")
-        # Explicit references can name configurations beyond the tsconfig*.json glob.
-        config_digest = await path_globs_to_digest(
-            PathGlobs([path], glob_match_error_behavior=GlobMatchErrorBehavior.ignore),
-            **implicitly(),
-        )
-        query_input = await merge_digests(MergeDigests([input_digest, config_digest]))
-        request = subsystem.request(
-            args=("--showConfig", "--project", relative_path),
-            input_digest=query_input,
-            description=f"Discover TypeScript program in {path}",
-            level=LogLevel.DEBUG,
-        )
-        # tsc only reads its packages: their store is linked in, not written into each discovery's sandbox
-        process = await prepare_tool_process(
-            replace(request, resolve=project_resolve.resolve_name, immutable_package_store=True),
-            **implicitly(),
-        )
-        # --showConfig enumerates filenames; it does not parse source contents. Supply
-        # empty candidate files for this discovery only, without hydrating their blobs.
-        # The package environment can already supply actual exported files. Read its
-        # entries without following the installed resolve's cyclic workspace links;
-        # neither those files nor symlinks may be replaced by empty inventory entries.
-        existing_files = {entry.path for entry in await get_digest_entries(process.input_digest)}
-        inventory = await create_digest(
-            CreateDigest(
-                [FileContent(path, b"") for path in candidate_paths if path not in existing_files]
-            )
-        )
-        discovery_input = await merge_digests(MergeDigests([process.input_digest, inventory]))
-        result = await execute_process(
-            replace(process, input_digest=discovery_input, working_directory=project.root_dir),
-            **implicitly(),
-        )
-        if result.exit_code:
-            return CheckResult.from_fallible_process_result(
-                result,
-                partition_description=f"TypeScript configuration {path}",
-                output_simplifier=global_options.output_simplifier(),
-            )
-        program = json.loads(result.stdout)
+    for relative_path, program in json.loads(result.stdout).items():
+        path = os.path.normpath(os.path.join(project.root_dir, relative_path))
         directory = os.path.dirname(path)
         files = {
             os.path.normpath(os.path.join(directory, file)) for file in program.get("files", ())
@@ -570,7 +634,6 @@ async def _select_tsconfig_programs(
                 referenced = os.path.join(referenced, "tsconfig.json")
             child_configs.append(referenced)
         references[path] = tuple(child_configs)
-        pending.extend(child_configs)
 
     # Only selected programs and their declared reference closure contribute ambient assets.
     active: OrderedSet[str] = OrderedSet()
