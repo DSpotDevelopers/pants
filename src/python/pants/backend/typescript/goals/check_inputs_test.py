@@ -25,6 +25,77 @@ from pants.engine.intrinsics import create_digest, digest_to_snapshot, merge_dig
 from pants.engine.process import FallibleProcessResult, Process
 
 
+@pytest.mark.parametrize("project_root", ["", "app"])
+def test_reference_discovery_selects_the_same_programs_in_one_process(project_root: str) -> None:
+    runner = _create_rule_runner("pnpm")
+    basic = _load_project_test_files("basic_project")
+    prefix = f"{project_root}/" if project_root else ""
+    files = {
+        prefix + "package.json": basic["basic_project/package.json"],
+        prefix + "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+        prefix + "BUILD": ("package_json()" if project_root else "package_json(name='workspace')")
+        + "\nfile(name='base', source='base.json')",
+        prefix + "src/BUILD": f"typescript_sources(dependencies=['//{project_root}:base'])",
+        prefix + "base.json": '{"files":["src/file-1.ts"]}',
+        prefix + "configs/BUILD": "\n".join(
+            f"file(name='program-{i}', source='program-{i}.json', "
+            f"dependencies=['//{project_root}:base'])" for i in range(27)
+        ),
+        prefix + "tsconfig.json": json.dumps(
+            {
+                "files": [],
+                "references": [{"path": f"configs/program-{i}.json"} for i in range(27)],
+            }
+        ),
+    }
+    for i in range(27):
+        config: dict[str, Any] = {
+            "compilerOptions": {"composite": True, "outDir": f"dist/{i}", "rootDir": "../src"},
+            "files": [f"../src/file-{i}.ts"],
+        }
+        if i == 0:
+            del config["files"]
+            config.update(include=["../src/file-*.ts"], exclude=[f"../src/file-{j}.ts" for j in range(1, 27)])
+            config["references"] = [{"path": "./program-1.json"}]
+        if i == 1:
+            del config["files"]
+            config["extends"] = "../base.json"
+        files[prefix + f"configs/program-{i}.json"] = json.dumps(config)
+        files[prefix + f"src/file-{i}.ts"] = f"export const value = {i};"
+    runner.write_files(files)
+    target = runner.get_target(Address(prefix + "src", relative_file_path="file-0.ts"))
+    executions: list[Process] = []
+    selections: list[check.TypeScriptPrograms | check.CheckResult] = []
+    execute = check.execute_process
+    select = check._select_tsconfig_programs
+
+    async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+        executions.append(process)
+        return await execute(process, **kwargs)
+
+    async def capture_selection(*args: Any, **kwargs: Any) -> Any:
+        selection = await select(*args, **kwargs)
+        selections.append(selection)
+        return selection
+
+    with (
+        patch.object(check, "execute_process", capture_execution),
+        patch.object(check, "_select_tsconfig_programs", capture_selection),
+    ):
+        result = runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+        ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert selections == [
+        check.TypeScriptPrograms(
+            ("configs/program-0.json",),
+            frozenset({prefix + "src/file-0.ts", prefix + "src/file-1.ts"}),
+            (prefix + "configs/program-0.json", prefix + "configs/program-1.json"),
+        )
+    ]
+    assert len(executions) == 2, "discover the 28 configs once, then compile the selected closure"
+
+
 def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
     runner = _create_rule_runner("pnpm")
     runner.write_files(_load_project_test_files("basic_project"))
