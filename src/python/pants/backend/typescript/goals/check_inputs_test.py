@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+from pants.backend.javascript.subsystems.nodejs_tool import prepare_tool_process
 from pants.backend.typescript.goals import check
 from pants.backend.typescript.goals.check import TypeScriptCheckFieldSet, TypeScriptCheckRequest
 from pants.backend.typescript.goals.check_test_utils import (
@@ -18,11 +19,171 @@ from pants.backend.typescript.goals.check_test_utils import (
     _load_project_test_files,
 )
 from pants.build_graph.address import Address
-from pants.core.goals.check import CheckResults
+from pants.core.goals.check import CheckResult, CheckResults
 from pants.engine.fs import CreateDigest, Digest, DigestEntries, FileContent, Snapshot, SymlinkEntry
 from pants.engine.internals.native_engine import MergeDigests
-from pants.engine.intrinsics import create_digest, digest_to_snapshot, merge_digests
+from pants.engine.intrinsics import (
+    create_digest,
+    digest_to_snapshot,
+    execute_process,
+    merge_digests,
+)
 from pants.engine.process import FallibleProcessResult, Process
+
+
+@pytest.mark.parametrize("project_root", ["", "app"])
+def test_reference_discovery_selects_the_same_programs_in_one_process(project_root: str) -> None:
+    runner = _create_rule_runner("pnpm")
+    basic = _load_project_test_files("basic_project")
+    prefix = f"{project_root}/" if project_root else ""
+    files = {
+        prefix + "package.json": basic["basic_project/package.json"],
+        prefix + "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+        prefix + "BUILD": ("package_json()" if project_root else "package_json(name='workspace')")
+        + "\nfile(name='base', source='base.json')",
+        prefix + "src/BUILD": f"typescript_sources(dependencies=['//{project_root}:base'])",
+        prefix + "base.json": '{"files":["src/file-1.ts"]}',
+        prefix + "configs/BUILD": "\n".join(
+            f"file(name='program-{i}', source='program-{i}.json', "
+            f"dependencies=['//{project_root}:base'])"
+            for i in range(2)
+        ),
+        prefix + "tsconfig.json": json.dumps(
+            {
+                "files": [],
+                "references": [{"path": f"configs/program-{i}.json"} for i in range(27)],
+            }
+        ),
+    }
+    for i in range(27):
+        config: dict[str, Any] = {
+            "compilerOptions": {"composite": True, "outDir": f"dist/{i}", "rootDir": "../src"},
+            "files": [f"../src/file-{i}.ts"],
+        }
+        if i == 0:
+            del config["files"]
+            config.update(
+                include=["../src/file-*.ts"], exclude=[f"../src/file-{j}.ts" for j in range(1, 27)]
+            )
+            config["references"] = [{"path": "./program-1.json"}]
+        if i == 1:
+            del config["files"]
+            config["extends"] = "../base.json"
+        files[prefix + f"configs/program-{i}.json"] = json.dumps(config)
+        files[prefix + f"src/file-{i}.ts"] = f"export const value = {i};"
+    runner.write_files(files)
+    target = runner.get_target(Address(prefix + "src", relative_file_path="file-0.ts"))
+    executions: list[Process] = []
+    selections: list[check.TypeScriptPrograms | CheckResult] = []
+    execute = execute_process
+    select = check._select_tsconfig_programs
+
+    async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+        executions.append(process)
+        result = await execute(process, **kwargs)
+        if not project_root and check._DISCOVER_PROGRAMS in process.argv and not result.exit_code:
+            # Independent CLI oracle: the production call above must discover the
+            # entire graph once, with byte-identical file lists to every old query.
+            programs = json.loads(result.stdout)
+            prefix = process.argv[: process.argv.index("node")]
+            for config, program in programs.items():
+                serial = await execute(
+                    replace(process, argv=(*prefix, "tsc", "--showConfig", "--project", config)),
+                    **kwargs,
+                )
+                assert serial.exit_code == 0, serial.stdout + serial.stderr
+                assert (
+                    json.dumps(program.get("files", [])).encode()
+                    == json.dumps(json.loads(serial.stdout).get("files", [])).encode()
+                )
+        return result
+
+    async def capture_selection(*args: Any, **kwargs: Any) -> Any:
+        selection = await select(*args, **kwargs)
+        selections.append(selection)
+        return selection
+
+    with (
+        patch.object(check, "execute_process", capture_execution),
+        patch.object(check, "_select_tsconfig_programs", capture_selection),
+    ):
+        result = runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+        ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert selections == [
+        check.TypeScriptPrograms(
+            ("configs/program-0.json",),
+            frozenset({prefix + "src/file-0.ts", prefix + "src/file-1.ts"}),
+            (prefix + "configs/program-0.json", prefix + "configs/program-1.json"),
+        )
+    ]
+    execution_count = len(executions)
+    assert execution_count == 2, "discover the 28 configs once, then compile the selected closure"
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_reference_discovery_retains_configuration_errors(missing: bool) -> None:
+    runner = _create_rule_runner("pnpm")
+    files = _load_project_test_files("basic_project")
+    files["basic_project/tsconfig.json"] = json.dumps(
+        {"files": [], "references": [{"path": "configs/program.json"}]}
+    )
+    if not missing:
+        files["basic_project/configs/program.json"] = json.dumps(
+            {"files": ["../src/index.ts"], "compilerOptions": {"unknownOption": True}}
+        )
+    runner.write_files(files)
+    target = runner.get_target(
+        Address("basic_project/src", target_name="ts_sources", relative_file_path="index.ts")
+    )
+    result = runner.request(
+        CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+    ).results[0]
+    assert result.exit_code != 0
+    assert ("TS5083" if missing else "TS5023") in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("comment", ["/* valid trailing comma */", "// valid trailing comma\n"])
+def test_reference_discovery_retains_commented_arbitrary_references(comment: str) -> None:
+    runner = _create_rule_runner("pnpm")
+    basic = _load_project_test_files("basic_project")
+    runner.write_files(
+        {
+            "package.json": basic["basic_project/package.json"],
+            "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+            "BUILD": "package_json(name='workspace')",
+            "src/BUILD": "typescript_sources()",
+            "src/index.ts": "export const value = 1;",
+            "tsconfig.json": '{"files":[],"references":[{"path":"configs/program.json"}]}',
+            "configs/program.json": '{"files":[],"references":[{"path":"./leaf.json"}, '
+            + comment
+            + " ]}",
+            "configs/leaf.json": '{"files":["../src/index.ts"],'
+            '"compilerOptions":{"outDir":"dist"}}',
+        }
+    )
+    target = runner.get_target(Address("src", relative_file_path="index.ts"))
+    executions: list[Process] = []
+    execute = execute_process
+
+    async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+        executions.append(process)
+        return await execute(process, **kwargs)
+
+    with patch.object(check, "execute_process", capture_execution):
+        result = runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+        ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert len(executions) == 2, "discover the reference graph once, then compile the leaf"
+    discovery, compilation = executions
+    assert check._DISCOVER_PROGRAMS in discovery.argv
+    assert "configs/leaf.json" in compilation.argv
+    assert {"tsconfig.json", "configs/program.json", "configs/leaf.json"}.issubset(
+        runner.request(Snapshot, [discovery.input_digest]).files
+    )
+    assert "src/index.ts" in runner.request(Snapshot, [compilation.input_digest]).files
 
 
 def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
@@ -37,8 +198,8 @@ def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
     }
     installed: set[Digest] = set()
     executions: list[Process] = []
-    prepare = check.prepare_tool_process
-    execute = check.execute_process
+    prepare = prepare_tool_process
+    execute = execute_process
 
     async def install_links(*args: Any, **kwargs: Any) -> Process:
         process = await prepare(*args, **kwargs)
@@ -73,7 +234,7 @@ def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
             CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
         )
     assert len(executions) == 2
-    assert "--showConfig" in executions[0].argv
+    assert check._DISCOVER_PROGRAMS in executions[0].argv
     assert "--build" in executions[1].argv
     for process in executions:
         entries = runner.request(DigestEntries, [process.input_digest])
@@ -90,7 +251,7 @@ def test_the_package_store_is_linked_into_each_typescript_process_not_written_in
         Address("basic_project/src", target_name="ts_sources", relative_file_path="index.ts")
     )
     executions: list[Process] = []
-    execute = check.execute_process
+    execute = execute_process
 
     async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
         executions.append(process)
@@ -101,7 +262,7 @@ def test_the_package_store_is_linked_into_each_typescript_process_not_written_in
             CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
         )
     store = "basic_project/node_modules/.pnpm"
-    assert [("--showConfig" in p.argv, "--build" in p.argv) for p in executions] == [
+    assert [(check._DISCOVER_PROGRAMS in p.argv, "--build" in p.argv) for p in executions] == [
         (True, False),
         (False, True),
     ]
