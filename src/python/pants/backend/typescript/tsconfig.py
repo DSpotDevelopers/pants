@@ -112,24 +112,20 @@ def _clean_tsconfig_contents(content: str) -> str:
 
     TypeScript uses its own parser to read the file; in standard JSON, trailing commas or comments are not allowed.
     """
-    # This pattern matches:
-    # 1. Strings: "..." or '...'
-    # 2. Single-line comments: //...
-    # 3. Multi-line comments: /*...*/
-    # 4. Everything else (including potential trailing commas)
-    pattern = r'("(?:\\.|[^"\\])*")|(\'(?:\\.|[^\'\\])*\')|(//.*?$)|(/\*.*?\*/)|,(\s*[\]}])'
-
-    def replace(match):
-        if match.group(1) or match.group(2):  # It's a string
-            return match.group(0)  # Return the string as is
-        elif match.group(3) or match.group(4):  # It's a comment
-            return ""  # Remove the comment
-        elif match.group(5):  # It's a trailing comma
-            return match.group(5)  # Remove the comma keeping the closing brace/bracket
-        return match.group(0)
-
-    cleaned_content = re.sub(pattern, replace, content, flags=re.DOTALL | re.MULTILINE)
-    return cleaned_content
+    # Remove comments before checking for trailing commas: a comment can separate
+    # the comma from the closing delimiter. Preserve string literals in both passes.
+    strings = r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')"""
+    without_comments = re.sub(
+        rf"{strings}|//[^\r\n]*|/\*.*?\*/",
+        lambda match: match.group(1) or " ",
+        content,
+        flags=re.DOTALL,
+    )
+    return re.sub(
+        rf"{strings}|,(?=\s*[\]}}])",
+        lambda match: match.group(1) or "",
+        without_comments,
+    )
 
 
 def _parse_config_from_content(content: FileContent) -> tuple[TSConfig, str | None]:
