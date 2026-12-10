@@ -144,6 +144,48 @@ def test_reference_discovery_retains_configuration_errors(missing: bool) -> None
     assert ("TS5083" if missing else "TS5023") in result.stdout + result.stderr
 
 
+@pytest.mark.parametrize("comment", ["/* valid trailing comma */", "// valid trailing comma\n"])
+def test_reference_discovery_retains_commented_arbitrary_references(comment: str) -> None:
+    runner = _create_rule_runner("pnpm")
+    basic = _load_project_test_files("basic_project")
+    runner.write_files(
+        {
+            "package.json": basic["basic_project/package.json"],
+            "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+            "BUILD": "package_json(name='workspace')",
+            "src/BUILD": "typescript_sources()",
+            "src/index.ts": "export const value = 1;",
+            "tsconfig.json": '{"files":[],"references":[{"path":"configs/program.json"}]}',
+            "configs/program.json": '{"files":[],"references":[{"path":"./leaf.json"}, '
+            + comment
+            + " ]}",
+            "configs/leaf.json": '{"files":["../src/index.ts"],'
+            '"compilerOptions":{"outDir":"dist"}}',
+        }
+    )
+    target = runner.get_target(Address("src", relative_file_path="index.ts"))
+    executions: list[Process] = []
+    execute = execute_process
+
+    async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+        executions.append(process)
+        return await execute(process, **kwargs)
+
+    with patch.object(check, "execute_process", capture_execution):
+        result = runner.request(
+            CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+        ).results[0]
+    assert result.exit_code == 0, result.stdout + result.stderr
+    assert len(executions) == 2, "discover the reference graph once, then compile the leaf"
+    discovery, compilation = executions
+    assert check._DISCOVER_PROGRAMS in discovery.argv
+    assert "configs/leaf.json" in compilation.argv
+    assert {"tsconfig.json", "configs/program.json", "configs/leaf.json"}.issubset(
+        runner.request(Snapshot, [discovery.input_digest]).files
+    )
+    assert "src/index.ts" in runner.request(Snapshot, [compilation.input_digest]).files
+
+
 def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:
     runner = _create_rule_runner("pnpm")
     runner.write_files(_load_project_test_files("basic_project"))

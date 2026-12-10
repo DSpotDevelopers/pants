@@ -194,6 +194,23 @@ def test_parses_tsconfig_non_json_standard() -> None:
     assert json.loads(_clean_tsconfig_contents(content)) == json.loads(content)
 
 
+@pytest.mark.parametrize("comment", ["/* comment */", "// comment\n", "// comment\r"])
+def test_parses_comments_after_trailing_commas(comment: str) -> None:
+    content = (
+        '{"references":[{"path":"./leaf.json",'
+        + comment
+        + "},"
+        + comment
+        + '],"literal":"/* text */ // text,] text,}",'
+        + comment
+        + "}"
+    )
+    assert json.loads(_clean_tsconfig_contents(content)) == {
+        "references": [{"path": "./leaf.json"}],
+        "literal": "/* text */ // text,] text,}",
+    }
+
+
 def test_validate_tsconfig_outdir_missing() -> None:
     ts_config = TSConfig(path="project/tsconfig.json", out_dir=None)
 
