@@ -42,8 +42,8 @@ from pants.engine.target import (
     TransitiveTargetsRequest,
 )
 from pants.testutil.rule_runner import RuleRunner, engine_error
-from pants.util.ordered_set import FrozenOrderedSet
 from pants.util.logging import LogLevel
+from pants.util.ordered_set import FrozenOrderedSet
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ def rule_runner() -> RuleRunner:
     return rule_runner
 
 
-def given_package(name: str, version: str, **kwargs: str | dict[str, str]) -> str:
+def given_package(name: str, version: str, **kwargs: str | dict[str, str] | list[str]) -> str:
     return json.dumps({"name": name, "version": version, **kwargs})
 
 
@@ -148,9 +148,7 @@ def test_infers_esmodule_js_dependencies(rule_runner: RuleRunner) -> None:
     }
     units = rule_runner.scheduler.poll_workunits(LogLevel.TRACE)["completed"]
     inference_spans = {
-        unit["span_id"]
-        for unit in units
-        if unit["name"].endswith(".infer_js_source_dependencies")
+        unit["span_id"] for unit in units if unit["name"].endswith(".infer_js_source_dependencies")
     }
     assert inference_spans
     # Import resolution should submit engine requests directly. An anonymous coroutine for

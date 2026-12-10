@@ -48,7 +48,6 @@ from pants.engine.internals.graph import (
     hydrate_sources,
     resolve_targets,
 )
-from pants.engine.internals.native_dep_inference import JavascriptDependencyCandidate
 from pants.engine.internals.native_engine import InferenceMetadata, NativeDependenciesRequest
 from pants.engine.internals.selectors import concurrently
 from pants.engine.intrinsics import get_digest_contents, parse_javascript_deps, path_globs_to_paths
@@ -63,7 +62,6 @@ from pants.engine.target import (
 from pants.engine.unions import UnionRule
 from pants.util.docutil import doc_url
 from pants.util.frozendict import FrozenDict
-from pants.util.ordered_set import FrozenOrderedSet
 from pants.util.strutil import bullet_list, softwrap
 
 logger = logging.getLogger(__name__)
@@ -226,41 +224,6 @@ def _add_extensions(file_imports: frozenset[str], file_extensions: tuple[str, ..
     )
 
 
-async def _determine_import_from_candidates(
-    candidates: JavascriptDependencyCandidate,
-    package_candidate_map: NodePackageCandidateMap,
-    file_extensions: tuple[str, ...],
-) -> Addresses:
-    paths = await path_globs_to_paths(
-        _add_extensions(
-            candidates.file_imports,
-            file_extensions,
-        )
-    )
-    local_owners = await find_owners(OwnersRequest(paths.files), **implicitly())
-    owning_targets = await resolve_targets(**implicitly(Addresses(local_owners)))
-
-    addresses = Addresses(tgt.address for tgt in owning_targets)
-    if not local_owners:
-        non_path_string_bases = FrozenOrderedSet(
-            (
-                # Handle scoped packages like "@foo/bar"
-                # Ref: https://docs.npmjs.com/cli/v11/using-npm/scope
-                "/".join(non_path_string.split("/")[:2])
-                if non_path_string.startswith("@")
-                # Handle regular packages like "foo"
-                else non_path_string.partition("/")[0]
-            )
-            for non_path_string in candidates.package_imports
-        )
-        addresses = Addresses(
-            package_candidate_map[pkg_name]
-            for pkg_name in non_path_string_bases
-            if pkg_name in package_candidate_map
-        )
-    return addresses
-
-
 def _handle_unowned_imports(
     address: Address,
     unowned_dependency_behavior: UnownedDependencyUsage,
@@ -391,24 +354,37 @@ async def infer_js_source_dependencies(
     assert len(native_results.path_to_deps) == 1
     native_result = next(iter(native_results.path_to_deps.values()))
 
-    imports = dict(
-        zip(
-            native_result.imports,
-            await concurrently(
-                _determine_import_from_candidates(
-                    candidates,
-                    candidate_pkgs,
-                    file_extensions=(
-                        JS_FILE_EXTENSIONS
-                        + JSX_FILE_EXTENSIONS
-                        + TS_FILE_EXTENSIONS
-                        + TSX_FILE_EXTENSIONS
-                    ),
-                )
-                for string, candidates in native_result.imports.items()
-            ),
+    # Submit each phase directly to the engine: a coroutine per import adds scheduling
+    # overhead even when all of the underlying ownership queries are shared cache hits.
+    paths_per_import = await concurrently(
+        path_globs_to_paths(
+            _add_extensions(
+                candidates.file_imports,
+                JS_FILE_EXTENSIONS + JSX_FILE_EXTENSIONS + TS_FILE_EXTENSIONS + TSX_FILE_EXTENSIONS,
+            )
         )
+        for candidates in native_result.imports.values()
     )
+    owners_per_import = await concurrently(
+        find_owners(OwnersRequest(paths.files), **implicitly()) for paths in paths_per_import
+    )
+    targets_per_import = await concurrently(
+        resolve_targets(**implicitly(Addresses(owners))) for owners in owners_per_import
+    )
+    imports = {
+        string: (
+            Addresses(tgt.address for tgt in targets)
+            if owners
+            else Addresses(
+                candidate_pkgs[name]
+                for name in map(_package_name, candidates.package_imports)
+                if name in candidate_pkgs
+            )
+        )
+        for (string, candidates), owners, targets in zip(
+            native_result.imports.items(), owners_per_import, targets_per_import
+        )
+    }
     _handle_unowned_imports(
         request.field_set.address,
         nodejs_infer.unowned_dependency_behavior,
