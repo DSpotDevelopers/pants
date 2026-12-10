@@ -1,0 +1,58 @@
+[
+  {
+    "path": "/tmp/immutable_inputsqi6Nn8",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/tmp/immutable_inputsSNVqnC",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/tmp/immutable_inputsfWn6FR",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/tmp/immutable_inputsuqcHjz",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/tmp/immutable_inputsFbz8VF",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/tmp/immutable_inputsLIXAN7",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/tmp/immutable_inputs2VypPn",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/tmp/immutable_inputseMdiDv",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  }
+]

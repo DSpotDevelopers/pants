@@ -1,0 +1,150 @@
+01:12:01.80 [INFO] Using sandboxer socket path /jobs/codex-n-r1-20261101/cache-disk/tmp/run/pants/9c117b991ecc4e55/sandboxer-313508-0.sock
+01:12:03.34 [ERROR] 1 Exception encountered:
+
+Engine traceback:
+  in root
+    ..
+  in pants.core.goals.test.run_tests
+    `test` goal
+
+Traceback (most recent call last):
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 1933, in generate_file_targets
+    sources_paths = await resolve_source_paths(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        SourcesPathsRequest(request.generator[MultipleSourcesField]), **implicitly()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 1540, in resolve_source_paths
+    paths = await path_globs_to_paths(path_globs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/intrinsics.py", line 67, in path_globs_to_paths
+    return await native_engine.path_globs_to_paths(path_globs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+native_engine.IntrinsicError: Unmatched glob from src/python/pants/bin:pants_lock's `sources` field: "src/python/pants/bin/pants_lock"
+
+Do the file(s) exist? If so, check if the file(s) are in your `.gitignore` or the global `pants_ignore` option, which may result in Pants not being able to see the file(s) even though they exist on disk. Refer to https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#pants-cannot-find-a-file-in-your-project.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/core/goals/test.py", line 1183, in run_tests
+    executed_results = await concurrently(
+                       ^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/goals/pytest_runner.py", line 271, in setup_pytest_for_target
+    transitive_targets, plugin_setups = await concurrently(
+                                        ^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/goals/pytest_runner.py", line 530, in run_python_tests
+    setup = await setup_pytest_for_target(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        TestSetupRequest(batch.elements, batch.partition_metadata, is_debug=False), **implicitly()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/goals/pytest_runner.py", line 271, in setup_pytest_for_target
+    transitive_targets, plugin_setups = await concurrently(
+                                        ^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 946, in transitive_targets
+    dependency_mapping = await transitive_dependency_mapping(
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        _DependencyMappingRequest(request, True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 946, in transitive_targets
+    dependency_mapping = await transitive_dependency_mapping(
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        _DependencyMappingRequest(request, True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 817, in transitive_dependency_mapping
+    direct_dependencies = await concurrently(
+                          ^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 817, in transitive_dependency_mapping
+    direct_dependencies = await concurrently(
+                          ^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 1740, in resolve_dependencies
+    inferred = await concurrently(
+               ^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 1740, in resolve_dependencies
+    inferred = await concurrently(
+               ^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/dependency_inference/rules.py", line 480, in infer_python_dependencies_via_source
+    resolved_dependencies = await resolve_parsed_dependencies(
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/dependency_inference/rules.py", line 480, in infer_python_dependencies_via_source
+    resolved_dependencies = await resolve_parsed_dependencies(
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/dependency_inference/rules.py", line 432, in resolve_parsed_dependencies
+    owners_per_import = await concurrently(
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/dependency_inference/rules.py", line 432, in resolve_parsed_dependencies
+    owners_per_import = await concurrently(
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/backend/python/dependency_inference/module_mapper.py", line 212, in merge_first_party_module_mappings
+    all_mappings = await concurrently(
+                   ^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 690, in find_all_targets
+    tgts = await resolve_targets(
+           ^^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/specs_rules.py", line 164, in addresses_from_raw_specs_without_file_owners
+    target_parametrizations_list = await concurrently(
+                                   ^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 458, in resolve_target_parametrizations
+    all_generated = await concurrently(
+                    ^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/02aababd3a131c6faa6ca6317a66be1400421e3717ab97a3215fb08ab9404b68/bindings/venvs/2.33.2+dspot.27/lib/python3.14/site-packages/pants/engine/internals/graph.py", line 1939, in generate_file_targets
+    raise InvalidFieldException(
+    ...<6 lines>...
+    ) from e
+pants.engine.target.InvalidFieldException: src/python/pants/bin/BUILD:139: Invalid field value for 'sources' in target src/python/pants/bin:pants_lock: Unmatched glob from src/python/pants/bin:pants_lock's `sources` field: "src/python/pants/bin/pants_lock"
+
+Do the file(s) exist? If so, check if the file(s) are in your `.gitignore` or the global `pants_ignore` option, which may result in Pants not being able to see the file(s) even though they exist on disk. Refer to https://www.pantsbuild.org/2.33/docs/using-pants/troubleshooting-common-issues#pants-cannot-find-a-file-in-your-project.
+
+

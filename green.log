@@ -1,0 +1,6 @@
+01:13:47.40 [INFO] Using sandboxer socket path /jobs/codex-n-r1-20261101/cache-disk/tmp/run/pants/9c117b991ecc4e55/sandboxer-314237-0.sock
+01:14:06.38 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/goals/check_inputs_test.py:tests (18.5s) - succeeded.
+01:14:08.58 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/tsconfig_test.py:tests (20.7s) - succeeded.
+
+✓ src/python/pants/backend/typescript/goals/check_inputs_test.py:tests succeeded in 13.24s.
+✓ src/python/pants/backend/typescript/tsconfig_test.py:tests succeeded in 2.17s.

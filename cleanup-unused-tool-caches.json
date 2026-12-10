@@ -1,0 +1,16 @@
+[
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/pants/named_caches/mypy_cache",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  },
+  {
+    "path": "/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/pants/named_caches/pex_root",
+    "regenerable": true,
+    "protected": false,
+    "inUse": false,
+    "removed": true
+  }
+]

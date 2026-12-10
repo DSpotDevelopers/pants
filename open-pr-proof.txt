@@ -1,0 +1,9 @@
+Queue item 467 / TODO-11895.
+READY PR: https://github.com/DSpotDevelopers/pants/pull/94
+Review: https://github.com/DSpotDevelopers/pants/pull/94#issuecomment-7571168593
+Source repair head: 88385d8d50f1f3d4a7888355ec0f038c57a80378, branch fix/typescript-program-discovery. Checkout clean.
+Red-only commit: 016391d; all five focused cells fail against unchanged b751f26994 production.
+All five full scoped test targets, focused green cells and fmt/lint/check pass on repair head.
+Evidence branch: evidence/codex-n-queue-467 (published in the same push as the source repair).
+.keep protects the local open-PR proof; durable logs are in the evidence branch and validation is in the PR reply/body.
+Final allocation after cleanup: 23850471424 bytes / 22.212 GiB, below 22.4 GiB.

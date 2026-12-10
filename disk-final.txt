@@ -1,0 +1,5 @@
+Line disk budget [codex-n-r1-20261101]: 28 GiB volume budget (fixed owner limit; Owner DM1034407, 16 Nov 2026: 28 GiB approved, reviewer lines first after fresh per-host capacity admission. Retained data over the limit refuses; this policy does not resize existing volumes.; hard enforcement requires managed volume activation); clean before 22.4 GiB total; source, state and caches share the volume.
+Clean up at the end of every unit; preserve open-PR and unpushed work. Push anything worth keeping; never rely on disk as its only copy.
+Usage: python3 -B /jobs/codex-n-r1-20261101/config/disk_budget.py usage
+Outputs: /jobs/codex-n-r1-20261101/outbox (the job owns expiry; never worktrees/outbox). Keep a .keep marker with local open-PR proof.
+{"allocatedBytes": 23850471424, "countedUnderAnotherRoot": [], "readOnly": true, "roots": ["/home/adrian", "/jobs/codex-n-r1-20261101", "/tmp", "/var/tmp"], "scope": "listed roots; descendant symlink targets are not followed"}

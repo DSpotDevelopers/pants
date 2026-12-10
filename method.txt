@@ -1,0 +1,32 @@
+Queue item 467 / TODO-11895; coordinator note CODEX-N-11895-1.md (a0efe09842072b1c).
+Repo: DSpotDevelopers/pants. Existing READY PR #94, branch fix/typescript-program-discovery.
+Reviewed production head: b751f26994f71372e455899ccac523b64a40c916; current base cf87af7f4e59fd5db330148cfedfe022aa250d67 unchanged.
+Review: https://github.com/DSpotDevelopers/pants/pull/94#issuecomment-7571168593 (read whole).
+Root cause: comment removal and trailing-comma detection share a regex pass; a comment after a comma prevents detecting that comma. The metadata walk then loses nested arbitrary reference edges.
+Fix: remove comments before trailing commas, preserving string literals in each operation. Single-line comments end at LF or CR. No metadata-walk special case, leaf target declaration, new tool or debt entry.
+
+Local command environment (all tests and Python tools run through Pants):
+PATH=/jobs/codex-n-r1-20261101/cache-disk/xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/bin:/usr/local/bin:/usr/bin:/bin
+PANTS_VERSION=2.33.2+dspot.27
+PANTS_BOOTSTRAP_URLS=/jobs/codex-n-r1-20261101/outbox/queue-456/local-bootstrap-urls.json
+PANTS_RULE_THREADS_CORE=2
+PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=1
+/usr/local/bin/pants --no-pantsd --no-watch-filesystem '--backend-packages=-["pants_explorer.server", "internal_plugins.test_lockfile_fixtures"]' <goals and targets>
+Same published launcher/native resources and optional plugin exclusions documented for PR #94. The changed Python sources run under the repository's pinned test requirements. Published +dspot.27 native resources restored locally as ignored test inputs only; no native code change. Initial bootstrap-resources.log is a missing ignored pants_lock resource, restored before red-first evidence.
+
+Red commit 016391d (tests only; production remains b751f26994):
+test src/python/pants/backend/typescript/goals/check_inputs_test.py src/python/pants/backend/typescript/tsconfig_test.py --pytest-args='-k "commented_arbitrary_references or comments_after_trailing_commas"'
+All 5 cells fail: both end-to-end references with TS5083 for configs/leaf.json, three shared cleaner cases with JSONDecodeError. See red.log.
+Green: identical command, all 5 cells pass after the shared cleaner fix. See green.log.
+Controls: fmt lint check src/python/pants/backend/typescript/tsconfig.py src/python/pants/backend/typescript/tsconfig_test.py src/python/pants/backend/typescript/goals/check_inputs_test.py
+All pass including strict mypy on 3 files. See controls.log.
+Surrounding test command:
+test src/python/pants/backend/typescript/tsconfig_test.py src/python/pants/backend/typescript/goals/check_inputs_test.py src/python/pants/backend/typescript/goals/check_selection_test.py src/python/pants/backend/typescript/goals/check_test.py src/python/pants/backend/javascript/dependency_inference/rules_test.py
+
+No full affected suites, hooks, subagents, service changes, company checkout/data, production records, fmng, wFirma, judge or hook guard. Shared plain imports and existing Pants targets only. CI's full lanes remain the gate; no hosted speedup or company adoption claimed. Rollback: revert fix commit; each new commit can be reverted separately.
+
+Source repair head: 88385d8d50f1f3d4a7888355ec0f038c57a80378. Red-only commit: 016391d. No source changes follow successful focused tests and fmt/lint/check.
+
+All five full scoped test targets passed at source repair head, 01:20:33 UTC. Test-process times: tsconfig 2.42s; inputs 125.43s; selection 68.12s; check 121.72s; JS dependency inference 9.94s. Existing 28-config serial CLI equivalence and one-process assertions pass in the input suite. git diff --check passes; tracked checkout clean.
+Cleanup: only this round's unused generated immutable-input directories, restored ignored native resources and regenerable caches; ownership/keep/Git/process cwd, descriptors and mappings checked before removal. Other work, published launcher installs and active caches stay protected.
+Final allocation after cleanup: 23850471424 bytes / 22.212 GiB, below 22.4 GiB. Unused tool caches were also removed after all test/tool processes exited.

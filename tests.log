@@ -1,0 +1,20 @@
+01:14:59.20 [INFO] Using sandboxer socket path /jobs/codex-n-r1-20261101/cache-disk/tmp/run/pants/9c117b991ecc4e55/sandboxer-314852-0.sock
+01:15:08.05 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/tsconfig_test.py:tests (8.4s) - succeeded.
+01:16:29.77 [INFO] Long running tasks:
+  81.7s	Run Pytest for src/python/pants/backend/typescript/goals/check_inputs_test.py:tests
+01:16:59.82 [INFO] Long running tasks:
+  111.8s	Run Pytest for src/python/pants/backend/typescript/goals/check_inputs_test.py:tests
+01:17:13.54 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/goals/check_inputs_test.py:tests (2m 13.9s) - succeeded.
+01:18:29.98 [INFO] Long running tasks:
+  76.4s	Run Pytest for src/python/pants/backend/typescript/goals/check_test.py:tests
+01:19:00.03 [INFO] Long running tasks:
+  106.5s	Run Pytest for src/python/pants/backend/typescript/goals/check_test.py:tests
+01:19:15.32 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/goals/check_test.py:tests (4m 15.6s) - succeeded.
+01:20:23.50 [INFO] Completed: Run Pytest - src/python/pants/backend/typescript/goals/check_selection_test.py:tests (5m 23.8s) - succeeded.
+01:20:33.50 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests (5m 33.8s) - succeeded.
+
+✓ src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests succeeded in 9.94s.
+✓ src/python/pants/backend/typescript/goals/check_inputs_test.py:tests succeeded in 125.43s.
+✓ src/python/pants/backend/typescript/goals/check_selection_test.py:tests succeeded in 68.12s.
+✓ src/python/pants/backend/typescript/goals/check_test.py:tests succeeded in 121.72s.
+✓ src/python/pants/backend/typescript/tsconfig_test.py:tests succeeded in 2.42s.

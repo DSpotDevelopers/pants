@@ -1,0 +1,30 @@
+01:14:25.24 [INFO] Using sandboxer socket path /jobs/codex-n-r1-20261101/cache-disk/tmp/run/pants/9c117b991ecc4e55/sandboxer-314522-0.sock
+01:14:25.95 [INFO] Completed: Format with `ruff format` (0.0s) - ruff format made no changes.
+01:14:25.95 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+
+✓ preamble made no changes.
+✓ ruff format made no changes.
+01:14:27.41 [INFO] Completed: Check for visibility rule violations (0.0s) - visibility succeeded.
+01:14:27.42 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+All checks passed!
+
+
+
+01:14:31.54 [INFO] Completed: Fix with Autoflake (4.2s) - autoflake made no changes.
+01:14:33.18 [INFO] Completed: Lint with Flake8 (5.8s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+
+✓ autoflake succeeded.
+✓ flake8 succeeded.
+✓ preamble succeeded.
+✓ ruff check succeeded.
+✓ ruff format succeeded.
+✓ visibility succeeded.
+01:14:45.87 [INFO] Completed: Typecheck using MyPy - mypy (12.7s) - mypy succeeded.
+Success: no issues found in 3 source files
+
+
+
+✓ mypy (python-default, ['CPython==3.14.*']) succeeded in 9.06s.

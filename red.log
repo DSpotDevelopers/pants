@@ -1,0 +1,279 @@
+01:12:29.45 [INFO] Using sandboxer socket path /jobs/codex-n-r1-20261101/cache-disk/tmp/run/pants/9c117b991ecc4e55/sandboxer-313598-0.sock
+01:12:37.34 [INFO] Starting: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-toml==0.10.8.2024031... (26 characters truncated)
+01:12:47.88 [INFO] Completed: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: ansicolors==1.1.8, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, toml==0.10.2, types-toml==0.10.8.2024031... (26 characters truncated) (10.5s)
+01:12:47.89 [INFO] Starting: Building pytest_runner.pex
+01:12:53.41 [INFO] Completed: Building pytest_runner.pex (5.5s)
+01:13:14.00 [ERROR] Completed: Run Pytest - src/python/pants/backend/typescript/goals/check_inputs_test.py:tests (44.0s) - failed (exit code 1).
+============================= test session starts ==============================
+collecting ... collected 26 items / 24 deselected / 2 selected
+
+src/python/pants/backend/typescript/goals/check_inputs_test.py::test_reference_discovery_retains_commented_arbitrary_references[/* valid trailing comma */] FAILED [ 50%]
+src/python/pants/backend/typescript/goals/check_inputs_test.py::test_reference_discovery_retains_commented_arbitrary_references[// valid trailing comma\n] FAILED [100%]
+
+=================================== FAILURES ===================================
+_ test_reference_discovery_retains_commented_arbitrary_references[/* valid trailing comma */] _
+
+comment = '/* valid trailing comma */'
+
+    @pytest.mark.parametrize("comment", ["/* valid trailing comma */", "// valid trailing comma\n"])
+    def test_reference_discovery_retains_commented_arbitrary_references(comment: str) -> None:
+        runner = _create_rule_runner("pnpm")
+        basic = _load_project_test_files("basic_project")
+        runner.write_files(
+            {
+                "package.json": basic["basic_project/package.json"],
+                "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+                "BUILD": "package_json(name='workspace')",
+                "src/BUILD": "typescript_sources()",
+                "src/index.ts": "export const value = 1;",
+                "tsconfig.json": '{"files":[],"references":[{"path":"configs/program.json"}]}',
+                "configs/program.json": '{"files":[],"references":[{"path":"./leaf.json"}, '
+                + comment
+                + " ]}",
+                "configs/leaf.json": '{"files":["../src/index.ts"],'
+                '"compilerOptions":{"outDir":"dist"}}',
+            }
+        )
+        target = runner.get_target(Address("src", relative_file_path="index.ts"))
+        executions: list[Process] = []
+        execute = execute_process
+    
+        async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+            executions.append(process)
+            return await execute(process, **kwargs)
+    
+        with patch.object(check, "execute_process", capture_execution):
+            result = runner.request(
+                CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+            ).results[0]
+>       assert result.exit_code == 0, result.stdout + result.stderr
+E       AssertionError: error TS5083: Cannot read file 'configs/leaf.json'.
+E         
+E       assert 1 == 0
+E        +  where 1 = CheckResult(exit_code=1, stdout='', stderr="error TS5083: Cannot read file 'configs/leaf.json'.\n", partition_description='TypeScript configuration in .', report=Digest('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 0), result_metadata=ProcessResultMetadata(total_elapsed_ms=780, execution_environment=ProcessExecutionEnvironment(environment=ProcessExecutionEnvironment { name: None, platform: Linux_x86_64, strategy: Local, local_keep_sandboxes: Never }), _source='ran', source_run_id=1)).exit_code
+
+src/python/pants/backend/typescript/goals/check_inputs_test.py:178: AssertionError
+_ test_reference_discovery_retains_commented_arbitrary_references[// valid trailing comma\n] _
+
+comment = '// valid trailing comma\n'
+
+    @pytest.mark.parametrize("comment", ["/* valid trailing comma */", "// valid trailing comma\n"])
+    def test_reference_discovery_retains_commented_arbitrary_references(comment: str) -> None:
+        runner = _create_rule_runner("pnpm")
+        basic = _load_project_test_files("basic_project")
+        runner.write_files(
+            {
+                "package.json": basic["basic_project/package.json"],
+                "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+                "BUILD": "package_json(name='workspace')",
+                "src/BUILD": "typescript_sources()",
+                "src/index.ts": "export const value = 1;",
+                "tsconfig.json": '{"files":[],"references":[{"path":"configs/program.json"}]}',
+                "configs/program.json": '{"files":[],"references":[{"path":"./leaf.json"}, '
+                + comment
+                + " ]}",
+                "configs/leaf.json": '{"files":["../src/index.ts"],'
+                '"compilerOptions":{"outDir":"dist"}}',
+            }
+        )
+        target = runner.get_target(Address("src", relative_file_path="index.ts"))
+        executions: list[Process] = []
+        execute = execute_process
+    
+        async def capture_execution(process: Process, **kwargs: Any) -> FallibleProcessResult:
+            executions.append(process)
+            return await execute(process, **kwargs)
+    
+        with patch.object(check, "execute_process", capture_execution):
+            result = runner.request(
+                CheckResults, [TypeScriptCheckRequest([TypeScriptCheckFieldSet.create(target)])]
+            ).results[0]
+>       assert result.exit_code == 0, result.stdout + result.stderr
+E       AssertionError: error TS5083: Cannot read file 'configs/leaf.json'.
+E         
+E       assert 1 == 0
+E        +  where 1 = CheckResult(exit_code=1, stdout='', stderr="error TS5083: Cannot read file 'configs/leaf.json'.\n", partition_description='TypeScript configuration in .', report=Digest('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 0), result_metadata=ProcessResultMetadata(total_elapsed_ms=963, execution_environment=ProcessExecutionEnvironment(environment=ProcessExecutionEnvironment { name: None, platform: Linux_x86_64, strategy: Local, local_keep_sandboxes: Never }), _source='ran', source_run_id=1)).exit_code
+
+src/python/pants/backend/typescript/goals/check_inputs_test.py:178: AssertionError
+- generated xml file: src.python.pants.backend.typescript.goals.check_inputs_test.py.tests.xml -
+=========================== short test summary info ============================
+FAILED src/python/pants/backend/typescript/goals/check_inputs_test.py::test_reference_discovery_retains_commented_arbitrary_references[/* valid trailing comma */] - AssertionError: error TS5083: Cannot read file 'configs/leaf.json'.
+  
+assert 1 == 0
+ +  where 1 = CheckResult(exit_code=1, stdout='', stderr="error TS5083: Cannot read file 'configs/leaf.json'.\n", partition_description='TypeScript configuration in .', report=Digest('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 0), result_metadata=ProcessResultMetadata(total_elapsed_ms=780, execution_environment=ProcessExecutionEnvironment(environment=ProcessExecutionEnvironment { name: None, platform: Linux_x86_64, strategy: Local, local_keep_sandboxes: Never }), _source='ran', source_run_id=1)).exit_code
+FAILED src/python/pants/backend/typescript/goals/check_inputs_test.py::test_reference_discovery_retains_commented_arbitrary_references[// valid trailing comma\n] - AssertionError: error TS5083: Cannot read file 'configs/leaf.json'.
+  
+assert 1 == 0
+ +  where 1 = CheckResult(exit_code=1, stdout='', stderr="error TS5083: Cannot read file 'configs/leaf.json'.\n", partition_description='TypeScript configuration in .', report=Digest('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 0), result_metadata=ProcessResultMetadata(total_elapsed_ms=963, execution_environment=ProcessExecutionEnvironment(environment=ProcessExecutionEnvironment { name: None, platform: Linux_x86_64, strategy: Local, local_keep_sandboxes: Never }), _source='ran', source_run_id=1)).exit_code
+====================== 2 failed, 24 deselected in 15.29s =======================
+
+
+01:13:16.48 [ERROR] Completed: Run Pytest - src/python/pants/backend/typescript/tsconfig_test.py:tests (46.5s) - failed (exit code 1).
+============================= test session starts ==============================
+collecting ... collected 14 items / 11 deselected / 3 selected
+
+src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[/* comment */] FAILED [ 33%]
+src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[// comment\n] FAILED [ 66%]
+src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[// comment\r] FAILED [100%]
+
+=================================== FAILURES ===================================
+__________ test_parses_comments_after_trailing_commas[/* comment */] ___________
+
+comment = '/* comment */'
+
+    @pytest.mark.parametrize("comment", ["/* comment */", "// comment\n", "// comment\r"])
+    def test_parses_comments_after_trailing_commas(comment: str) -> None:
+        content = (
+            '{"references":[{"path":"./leaf.json",'
+            + comment
+            + "},"
+            + comment
+            + '],"literal":"/* text */ // text,] text,}",'
+            + comment
+            + "}"
+        )
+>       assert json.loads(_clean_tsconfig_contents(content)) == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "references": [{"path": "./leaf.json"}],
+            "literal": "/* text */ // text,] text,}",
+        }
+
+src/python/pants/backend/typescript/tsconfig_test.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f58d998f380>
+s = '{"references":[{"path":"./leaf.json",},],"literal":"/* text */ // text,] text,}",}'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+>           obj, end = self.scan_once(s, idx)
+                       ^^^^^^^^^^^^^^^^^^^^^^
+E           json.decoder.JSONDecodeError: Illegal trailing comma before end of object: line 1 column 37 (char 36)
+
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:361: JSONDecodeError
+___________ test_parses_comments_after_trailing_commas[// comment\n] ___________
+
+comment = '// comment\n'
+
+    @pytest.mark.parametrize("comment", ["/* comment */", "// comment\n", "// comment\r"])
+    def test_parses_comments_after_trailing_commas(comment: str) -> None:
+        content = (
+            '{"references":[{"path":"./leaf.json",'
+            + comment
+            + "},"
+            + comment
+            + '],"literal":"/* text */ // text,] text,}",'
+            + comment
+            + "}"
+        )
+>       assert json.loads(_clean_tsconfig_contents(content)) == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "references": [{"path": "./leaf.json"}],
+            "literal": "/* text */ // text,] text,}",
+        }
+
+src/python/pants/backend/typescript/tsconfig_test.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f58d998f380>
+s = '{"references":[{"path":"./leaf.json",\n},\n],"literal":"/* text */ // text,] text,}",\n}'
+idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+>           obj, end = self.scan_once(s, idx)
+                       ^^^^^^^^^^^^^^^^^^^^^^
+E           json.decoder.JSONDecodeError: Illegal trailing comma before end of object: line 1 column 37 (char 36)
+
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:361: JSONDecodeError
+___________ test_parses_comments_after_trailing_commas[// comment\r] ___________
+
+comment = '// comment\r'
+
+    @pytest.mark.parametrize("comment", ["/* comment */", "// comment\n", "// comment\r"])
+    def test_parses_comments_after_trailing_commas(comment: str) -> None:
+        content = (
+            '{"references":[{"path":"./leaf.json",'
+            + comment
+            + "},"
+            + comment
+            + '],"literal":"/* text */ // text,] text,}",'
+            + comment
+            + "}"
+        )
+>       assert json.loads(_clean_tsconfig_contents(content)) == {
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            "references": [{"path": "./leaf.json"}],
+            "literal": "/* text */ // text,] text,}",
+        }
+
+src/python/pants/backend/typescript/tsconfig_test.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f58d998f380>
+s = '{"references":[{"path":"./leaf.json",', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+>           obj, end = self.scan_once(s, idx)
+                       ^^^^^^^^^^^^^^^^^^^^^^
+E           json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 38 (char 37)
+
+../../xdg-cache/nce/1b38024924eb7f4cf0cab45d7b871d1f1991354190fccd2625ac7529a43786e2/cpython-3.14.10+20261026-x86_64-unknown-linux-gnu-install_only.tar.gz/python/lib/python3.14/json/decoder.py:361: JSONDecodeError
+- generated xml file: src.python.pants.backend.typescript.tsconfig_test.py.tests.xml -
+=========================== short test summary info ============================
+FAILED src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[/* comment */] - json.decoder.JSONDecodeError: Illegal trailing comma before end of object: line 1 column 37 (char 36)
+FAILED src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[// comment\n] - json.decoder.JSONDecodeError: Illegal trailing comma before end of object: line 1 column 37 (char 36)
+FAILED src/python/pants/backend/typescript/tsconfig_test.py::test_parses_comments_after_trailing_commas[// comment\r] - json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 38 (char 37)
+======================= 3 failed, 11 deselected in 1.33s =======================
+
+
+
+✕ src/python/pants/backend/typescript/goals/check_inputs_test.py:tests failed in 20.54s.
+✕ src/python/pants/backend/typescript/tsconfig_test.py:tests failed in 2.45s.

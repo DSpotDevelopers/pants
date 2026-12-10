@@ -1,0 +1,17 @@
+Fixed 88385d8d50f1f3d4a7888355ec0f038c57a80378
+
+Addresses the blocking finding in [comment 7571168593](https://github.com/DSpotDevelopers/pants/pull/94#issuecomment-7571168593), queue item 467 / TODO-11895.
+
+Root cause removed: the shared cleaner tried to recognize comments and trailing commas in one pass. It now removes comments before detecting trailing commas, preserving string literals in both operations. The metadata walk needs no special case, and users do not declare or rename arbitrary reference leaves.
+
+Failing first: tests-only commit `016391d` leaves production at `b751f26994`; both integration cells fail TS5083 for the existing undeclared `configs/leaf.json`, and all three shared-cleaner cells fail JSONDecodeError. The identical focused Pants command passes after the fix. Each integration case puts the commented comma on undeclared `configs/program.json`, references undeclared `configs/leaf.json`, and asserts exactly one discovery process plus one leaf compilation process and the expected input files.
+
+`pants ... test src/python/pants/backend/typescript/goals/check_inputs_test.py src/python/pants/backend/typescript/tsconfig_test.py --pytest-args='-k "commented_arbitrary_references or comments_after_trailing_commas"'`: red then green. The cleaner cells also cover LF/CR line endings and unchanged strings containing comment/comma syntax.
+
+`pants ... fmt lint check src/python/pants/backend/typescript/tsconfig.py src/python/pants/backend/typescript/tsconfig_test.py src/python/pants/backend/typescript/goals/check_inputs_test.py`: green, including strict mypy on all three files. `git diff --check`: green.
+
+- Full scoped suites on repair head: `pants ... test src/python/pants/backend/typescript/tsconfig_test.py src/python/pants/backend/typescript/goals/check_inputs_test.py src/python/pants/backend/typescript/goals/check_selection_test.py src/python/pants/backend/typescript/goals/check_test.py src/python/pants/backend/javascript/dependency_inference/rules_test.py`: all five targets pass (Pants-reported test-process times: 2.42s, 125.43s, 68.12s, 121.72s, 9.94s). This includes the existing 28-config serial-CLI comparison and one-discovery-process control. No full local affected selection was run.
+
+Raw commands, environment and red/green/full-suite logs: [published evidence](https://github.com/DSpotDevelopers/pants/tree/evidence/codex-n-queue-467). The existing PR body includes the repair and validation. Full exact-head CI remains the gate; no hosted performance improvement or company adoption is claimed. Rollback: revert `88385d8`.
+
+ARCHITECTURE: aligned (existing backend only). PANTS: aligned (shared parsing fix and existing Pants targets; no new tool, plugin, loader, debt entry or declared Python edge).
