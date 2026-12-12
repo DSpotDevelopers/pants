@@ -15,7 +15,7 @@ import yaml
 
 from pants.backend.project_info import dependencies
 from pants.base.glob_match_error_behavior import GlobMatchErrorBehavior
-from pants.base.specs import AncestorGlobSpec, RawSpecs
+from pants.base.specs import AncestorGlobSpec
 from pants.build_graph.address import Address
 from pants.build_graph.build_file_aliases import BuildFileAliases
 from pants.core.goals.package import OutputPathField
@@ -744,21 +744,12 @@ class OwningNodePackage:
 
 
 @rule
-async def find_owning_package(request: OwningNodePackageRequest) -> OwningNodePackage:
-    candidate_targets = await resolve_targets(
-        **implicitly(
-            RawSpecs(
-                ancestor_globs=(AncestorGlobSpec(request.address.spec_path),),
-                description_of_origin=f"the `{OwningNodePackage.__name__}` rule",
-            )
-        )
-    )
+async def find_owning_package(
+    request: OwningNodePackageRequest, packages: FirstPartyNodePackageTargets
+) -> OwningNodePackage:
+    ancestors = AncestorGlobSpec(request.address.spec_path)
     package_json_tgts = sorted(
-        (
-            tgt
-            for tgt in candidate_targets
-            if tgt.has_field(PackageJsonSourceField) and tgt.has_field(NodePackageNameField)
-        ),
+        (tgt for tgt in packages if ancestors.matches_target_residence_dir(tgt.residence_dir)),
         key=lambda tgt: tgt.address.spec_path,
         reverse=True,
     )
