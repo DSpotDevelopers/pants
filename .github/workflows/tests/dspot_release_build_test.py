@@ -227,3 +227,15 @@ def test_a_dispatched_release_also_builds_linux_aarch64_on_the_arm64_runner_clas
     assert runs.index(str(SCRIPT)) < runs.index("build-support/bin/dspot_ci_store.sh put release")
     (build,) = [step for step in job["steps"] if step.get("run", "").strip() == str(SCRIPT)]
     assert build["env"]["EXPECTED_HEAD"] == "${{ needs.source.outputs.head }}"
+
+
+def test_the_aarch64_release_reports_its_peak_memory_as_the_build_job_does() -> None:
+    """A CI job added to the fleet states what it uses (RULE-091): its cgroup peak memory beside the release script's
+    elapsed, user and system time, so its runner size is chosen from a measurement."""
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    def report(job: str) -> dict:
+        (step,) = [step for step in jobs[job]["steps"] if step.get("name") == "Report build memory"]
+        return step
+    assert report("release-aarch64") == report("build")
+    assert report("release-aarch64")["if"] == "always()"
+    assert "TIMEFORMAT='release elapsed=%R user=%U system=%S seconds'" in SCRIPT.read_text()
