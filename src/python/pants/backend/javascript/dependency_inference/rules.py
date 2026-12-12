@@ -137,7 +137,7 @@ async def map_candidate_node_packages(
     first_party: FirstPartyNodePackageTargets,
     projects: AllNodeJSProjects,
 ) -> NodePackageCandidateMap:
-    owning_pkg = await find_owning_package(OwningNodePackageRequest(req.address))
+    owning_pkg = await find_owning_package(OwningNodePackageRequest(req.address), **implicitly())
     if owning_pkg.target is None:
         return NodePackageCandidateMap()
     project = projects.project_for_directory(owning_pkg.target.address.spec_path)
@@ -164,7 +164,7 @@ def _create_inference_metadata(
 
 async def _prepare_inference_metadata(address: Address, file_path: str) -> InferenceMetadata:
     owning_pkg, maybe_config = await concurrently(
-        find_owning_package(OwningNodePackageRequest(address)),
+        find_owning_package(OwningNodePackageRequest(address), **implicitly()),
         find_parent_ts_config(ParentTSConfigRequest(file_path), **implicitly()),
     )
     if not owning_pkg.target:
@@ -311,7 +311,8 @@ async def infer_stylesheet_dependencies(
     folders = [link for link in relative if not found[link]]
     roots = await concurrently(
         find_owning_package(
-            OwningNodePackageRequest(Address(os.path.normpath(os.path.join(folder, link))))
+            OwningNodePackageRequest(Address(os.path.normpath(os.path.join(folder, link)))),
+            **implicitly(),
         )
         for link in folders
     )

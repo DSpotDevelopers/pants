@@ -136,7 +136,7 @@ class NodeJsProjectEnvironmentProcess:
 async def get_nodejs_environment(req: NodeJSProjectEnvironmentRequest) -> NodeJsProjectEnvironment:
     node_resolve, owning_tgt = await concurrently(
         resolve_for_package(RequestNodeResolve(req.address), **implicitly()),
-        find_owning_package(OwningNodePackageRequest(req.address)),
+        find_owning_package(OwningNodePackageRequest(req.address), **implicitly()),
     )
     assert owning_tgt.target, f"Already ensured to exist by {ChosenNodeResolve.__name__}."
 
