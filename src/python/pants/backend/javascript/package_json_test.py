@@ -11,9 +11,12 @@ import pytest
 from pants.backend.javascript import package_json
 from pants.backend.javascript.package_json import (
     AllPackageJson,
+    FirstPartyNodePackageTargets,
     NodePackageTestScriptField,
     NodeTestScript,
     NodeThirdPartyPackageTarget,
+    OwningNodePackage,
+    OwningNodePackageRequest,
     PackageJson,
     PackageJsonImports,
     PackageJsonSourceField,
@@ -29,6 +32,7 @@ from pants.engine.rules import QueryRule
 from pants.engine.target import AllTargets
 from pants.testutil.rule_runner import RuleRunner, engine_error
 from pants.util.frozendict import FrozenDict
+from pants.util.logging import LogLevel
 
 
 @pytest.fixture
@@ -39,6 +43,8 @@ def rule_runner() -> RuleRunner:
             QueryRule(AllPackageJson, ()),
             QueryRule(Owners, (OwnersRequest,)),
             QueryRule(PackageJsonImports, (PackageJsonSourceField,)),
+            QueryRule(FirstPartyNodePackageTargets, ()),
+            QueryRule(OwningNodePackage, (OwningNodePackageRequest,)),
         ],
         target_types=[
             PackageJsonTarget,
@@ -51,6 +57,52 @@ def rule_runner() -> RuleRunner:
 
 def given_package(name: str, version: str) -> str:
     return json.dumps({"name": name, "version": version})
+
+
+@pytest.mark.parametrize("options", [[], ["--tag=unrelated"]])
+def test_owning_package_reuses_package_targets(rule_runner: RuleRunner, options: list[str]) -> None:
+    rule_runner.max_workunit_verbosity = LogLevel.TRACE
+    rule_runner.set_options(options)
+    rule_runner.write_files(
+        {
+            "project/BUILD": "package_json()",
+            "project/package.json": json.dumps(
+                {"name": "parent", "dependencies": {"chalk": "^5.2.0"}}
+            ),
+            "project/nested/BUILD": "package_json()",
+            "project/nested/package.json": json.dumps(
+                {"name": "nested", "dependencies": {"left-pad": "^1.3.0"}}
+            ),
+            "project/nested/src/source.js": "",
+            "project/src/source.js": "",
+            "project-other/src/source.js": "",
+            "other/BUILD": "package_json()",
+            "other/package.json": given_package("other", "1.0.0"),
+        }
+    )
+    # Dependency inference already shares this collection. Looking up an owner should
+    # inspect its package targets, without expanding all targets in each ancestor again.
+    rule_runner.request(FirstPartyNodePackageTargets, [])
+    rule_runner.scheduler.enable_streaming_workunits()
+    rule_runner.scheduler.poll_workunits(LogLevel.TRACE)
+    for folder, package, dependency in (
+        ("project/nested/src", "project/nested#nested", "left-pad"),
+        ("project/src", "project#parent", "chalk"),
+        ("project-other/src", None, None),
+    ):
+        owner = rule_runner.request(
+            OwningNodePackage, [OwningNodePackageRequest(Address(folder, target_name="source"))]
+        )
+        assert (owner.target.address.spec if owner.target else None) == package
+        assert [target.address.generated_name for target in owner.third_party] == (
+            [dependency] if dependency else []
+        )
+    units = rule_runner.scheduler.poll_workunits(LogLevel.TRACE)["completed"]
+    assert not [
+        unit
+        for unit in units
+        if unit["name"].endswith(".addresses_from_raw_specs_without_file_owners")
+    ]
 
 
 def get_snapshots_for_package(rule_runner: RuleRunner, *package_path: str) -> Iterable[Snapshot]:
