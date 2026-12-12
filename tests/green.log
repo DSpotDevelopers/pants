@@ -1,0 +1,4 @@
+21:48:00.43 [INFO] Using sandboxer socket path /jobs/codex-q-r1-20261101/cache-disk/tmp/run/pants/39e8b688df9e9b5c/sandboxer-301986-0.sock
+21:48:09.98 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/package_json_test.py:tests (9.0s) - succeeded.
+
+✓ src/python/pants/backend/javascript/package_json_test.py:tests succeeded in 2.73s.

@@ -1,0 +1,2 @@
+ci/financial-analysis-producer/capture-report.integration.test.ts:tests
+ci/financial-analysis-producer/producer-chain.integration.test.ts:tests

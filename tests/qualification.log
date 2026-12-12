@@ -1,0 +1,53 @@
+21:49:23.22 [INFO] Using sandboxer socket path /jobs/codex-q-r1-20261101/cache-disk/tmp/run/pants/39e8b688df9e9b5c/sandboxer-302199-0.sock
+21:50:01.74 [WARN] Completed: Format with `ruff format` (0.2s) - ruff format made changes.
+  src/python/pants/backend/javascript/package_json.py
+21:50:01.75 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+
+✓ preamble made no changes.
++ ruff format made changes.
+21:50:40.54 [INFO] Completed: Format with `ruff format` (0.1s) - ruff format made no changes.
+21:50:40.54 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+21:50:40.57 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+All checks passed!
+
+
+
+21:50:43.72 [INFO] Starting: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock
+21:50:46.95 [INFO] Completed: Building autoflake.pex from resource://pants.backend.python.lint.autoflake/autoflake.lock (3.2s)
+21:50:46.95 [INFO] Starting: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4
+21:50:50.81 [INFO] Completed: Building 4 requirements for flake8.pex from the 3rdparty/python/flake8.lock resolve: flake8-2020<2,>=1.7.0, flake8-comprehensions<4.0,>=3.10.0, flake8-no-implicit-concat, flake8<7,>=5.0.4 (3.9s)
+21:50:51.41 [INFO] Completed: Fix with Autoflake (10.9s) - autoflake made no changes.
+21:50:51.97 [INFO] Completed: Lint with Flake8 (11.5s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+
+✓ autoflake succeeded.
+✓ flake8 succeeded.
+✓ preamble succeeded.
+✓ ruff check succeeded.
+✓ ruff format succeeded.
+✓ visibility succeeded.
+21:50:52.93 [INFO] Starting: Building 3 requirements for mypy.pex from the 3rdparty/python/mypy.lock resolve: mypy-typing-asserts==0.1.1, mypy~=1.19.1, mypy~=1.19.1
+21:50:57.49 [INFO] Completed: Building 3 requirements for mypy.pex from the 3rdparty/python/mypy.lock resolve: mypy-typing-asserts==0.1.1, mypy~=1.19.1, mypy~=1.19.1 (4.6s)
+21:50:57.49 [INFO] Starting: Building 9 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, node-semver==0.9.0, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, to... (95 characters truncated)
+21:51:00.05 [INFO] Completed: Building 9 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, node-semver==0.9.0, packaging==26.0, pytest!=7.1.0,!=7.1.1,<9,>=7, to... (95 characters truncated) (2.6s)
+21:51:00.05 [INFO] Starting: Building requirements_venv.pex
+21:51:02.35 [INFO] Completed: Building requirements_venv.pex (2.3s)
+21:51:09.59 [INFO] Completed: Typecheck using MyPy - mypy (17.6s) - mypy succeeded.
+Success: no issues found in 5 source files
+
+
+
+✓ mypy (python-default, ['CPython==3.14.*']) succeeded in 6.01s.
+21:51:09.73 [INFO] Starting: Building pytest_runner.pex
+21:51:12.78 [INFO] Completed: Building pytest_runner.pex (3.0s)
+21:51:16.25 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/package_json_test.py:tests (6.7s) - succeeded.
+21:51:19.87 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/nodejs_project_test.py:tests (10.3s) - succeeded.
+21:51:22.29 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/goals/test_test.py:tests (12.7s) - succeeded.
+21:51:30.22 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests (20.6s) - succeeded.
+
+✓ src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests succeeded in 7.89s.
+✓ src/python/pants/backend/javascript/goals/test_test.py:tests succeeded in 2.40s.
+✓ src/python/pants/backend/javascript/nodejs_project_test.py:tests succeeded in 3.58s.
+✓ src/python/pants/backend/javascript/package_json_test.py:tests succeeded in 3.44s.

@@ -1,0 +1,43 @@
+{
+  "outputs": {
+    "identical": true,
+    "lines": 8,
+    "sha256": "7c0e01fabca505945bb33eb6299ccfcd4627a9f6aa8b5bc5c1098f72ae641ce9"
+  },
+  "plan-selected.txt": {
+    "identical": true,
+    "lines": 23,
+    "sha256": "0cda9a6b1578d979085ed71ddb51b8a47ae22647d6371226ae25533bc5bc28f1"
+  },
+  "plan-tests.txt": {
+    "identical": true,
+    "lines": 12,
+    "sha256": "08c112e2fa7e6bcc559211b2e50c56bdbc448c504e023b6f15e22caa22c82067"
+  },
+  "plan-heavy.txt": {
+    "identical": true,
+    "lines": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "plan-engine.txt": {
+    "identical": true,
+    "lines": 2,
+    "sha256": "a864092e966a67d214929be95e5b83091fb81ea001f404f60751b2e796935457"
+  },
+  "plan-node.txt": {
+    "identical": true,
+    "lines": 3,
+    "sha256": "4824d1674daef0f9faa4974dec84dc5e35e611d4b50ad438e5619f3bb9514741"
+  },
+  "plan-packages.txt": {
+    "identical": true,
+    "lines": 1380,
+    "sha256": "5d96e82c6759cfcfa003f61e5c31f9ecf06e78bc0b83b0fc921a2f224c5d66ef"
+  },
+  "timing": {
+    "before": 306.7676582809072,
+    "after": 282.6718319780193,
+    "seconds_lower": 24.095826302887872,
+    "percent_lower": 7.854747934615493
+  }
+}

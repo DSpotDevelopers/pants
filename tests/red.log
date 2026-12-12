@@ -1,0 +1,121 @@
+21:47:09.73 [INFO] Using sandboxer socket path /jobs/codex-q-r1-20261101/cache-disk/tmp/run/pants/39e8b688df9e9b5c/sandboxer-301800-0.sock
+21:47:18.36 [ERROR] Completed: Run Pytest - src/python/pants/backend/javascript/package_json_test.py:tests (8.1s) - failed (exit code 1).
+============================= test session starts ==============================
+collecting ... collected 16 items / 14 deselected / 2 selected
+
+src/python/pants/backend/javascript/package_json_test.py::test_owning_package_reuses_package_targets[options0] FAILED [ 50%]
+src/python/pants/backend/javascript/package_json_test.py::test_owning_package_reuses_package_targets[options1] FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_owning_package_reuses_package_targets[options0] _____________
+
+rule_runner = RuleRunner(build_root=/tmp/_BUILD_ROOTogisuqg4), options = []
+
+    @pytest.mark.parametrize("options", [[], ["--tag=unrelated"]])
+    def test_owning_package_reuses_package_targets(rule_runner: RuleRunner, options: list[str]) -> None:
+        rule_runner.max_workunit_verbosity = LogLevel.TRACE
+        rule_runner.set_options(options)
+        rule_runner.write_files(
+            {
+                "project/BUILD": "package_json()",
+                "project/package.json": json.dumps(
+                    {"name": "parent", "dependencies": {"chalk": "^5.2.0"}}
+                ),
+                "project/nested/BUILD": "package_json()",
+                "project/nested/package.json": json.dumps(
+                    {"name": "nested", "dependencies": {"left-pad": "^1.3.0"}}
+                ),
+                "project/nested/src/source.js": "",
+                "project/src/source.js": "",
+                "project-other/src/source.js": "",
+                "other/BUILD": "package_json()",
+                "other/package.json": given_package("other", "1.0.0"),
+            }
+        )
+        # Dependency inference already shares this collection. Looking up an owner should
+        # inspect its package targets, without expanding all targets in each ancestor again.
+        rule_runner.request(FirstPartyNodePackageTargets, [])
+        rule_runner.scheduler.enable_streaming_workunits()
+        rule_runner.scheduler.poll_workunits(LogLevel.TRACE)
+        for folder, package, dependency in (
+            ("project/nested/src", "project/nested#nested", "left-pad"),
+            ("project/src", "project#parent", "chalk"),
+            ("project-other/src", None, None),
+        ):
+            owner = rule_runner.request(
+                OwningNodePackage, [OwningNodePackageRequest(Address(folder, target_name="source"))]
+            )
+            assert (owner.target.address.spec if owner.target else None) == package
+            assert [target.address.generated_name for target in owner.third_party] == (
+                [dependency] if dependency else []
+            )
+        units = rule_runner.scheduler.poll_workunits(LogLevel.TRACE)["completed"]
+>       assert not [
+            unit
+            for unit in units
+            if unit["name"].endswith(".addresses_from_raw_specs_without_file_owners")
+        ]
+E       AssertionError: assert not [{'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '7b6f81f653b97a92', 'level': 'TRACE', 'parent_id': '84a2ebfc955b90c2', 'parent_ids': ('84a2ebfc955b90c2',), 'start_secs': 1797112037, 'start_nanos': 734054683, 'duration_secs': 0, 'duration_nanos': 360700, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': 'c3e31332510146dc', 'level': 'TRACE', 'parent_id': '4afabe58b602ec83', 'parent_ids': ('4afabe58b602ec83',), 'start_secs': 1797112037, 'start_nanos': 732860885, 'duration_secs': 0, 'duration_nanos': 1713023, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '099f013a7da1d9e1', 'level': 'TRACE', 'parent_id': 'a49173537a9ed4a6', 'parent_ids': ('a49173537a9ed4a6',), 'start_secs': 1797112037, 'start_nanos': 736674403, 'duration_secs': 0, 'duration_nanos': 543777, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '13881ae02e886d17', 'level': 'TRACE', 'parent_id': '1cbfdd975155453a', 'parent_ids': ('1cbfdd975155453a',), 'start_secs': 1797112037, 'start_nanos': 738490698, 'duration_secs': 0, 'duration_nanos': 391732, 'metadata': {}, 'artifacts': {}}]
+
+src/python/pants/backend/javascript/package_json_test.py:101: AssertionError
+_____________ test_owning_package_reuses_package_targets[options1] _____________
+
+rule_runner = RuleRunner(build_root=/tmp/_BUILD_ROOThwgzl0ud)
+options = ['--tag=unrelated']
+
+    @pytest.mark.parametrize("options", [[], ["--tag=unrelated"]])
+    def test_owning_package_reuses_package_targets(rule_runner: RuleRunner, options: list[str]) -> None:
+        rule_runner.max_workunit_verbosity = LogLevel.TRACE
+        rule_runner.set_options(options)
+        rule_runner.write_files(
+            {
+                "project/BUILD": "package_json()",
+                "project/package.json": json.dumps(
+                    {"name": "parent", "dependencies": {"chalk": "^5.2.0"}}
+                ),
+                "project/nested/BUILD": "package_json()",
+                "project/nested/package.json": json.dumps(
+                    {"name": "nested", "dependencies": {"left-pad": "^1.3.0"}}
+                ),
+                "project/nested/src/source.js": "",
+                "project/src/source.js": "",
+                "project-other/src/source.js": "",
+                "other/BUILD": "package_json()",
+                "other/package.json": given_package("other", "1.0.0"),
+            }
+        )
+        # Dependency inference already shares this collection. Looking up an owner should
+        # inspect its package targets, without expanding all targets in each ancestor again.
+        rule_runner.request(FirstPartyNodePackageTargets, [])
+        rule_runner.scheduler.enable_streaming_workunits()
+        rule_runner.scheduler.poll_workunits(LogLevel.TRACE)
+        for folder, package, dependency in (
+            ("project/nested/src", "project/nested#nested", "left-pad"),
+            ("project/src", "project#parent", "chalk"),
+            ("project-other/src", None, None),
+        ):
+            owner = rule_runner.request(
+                OwningNodePackage, [OwningNodePackageRequest(Address(folder, target_name="source"))]
+            )
+            assert (owner.target.address.spec if owner.target else None) == package
+            assert [target.address.generated_name for target in owner.third_party] == (
+                [dependency] if dependency else []
+            )
+        units = rule_runner.scheduler.poll_workunits(LogLevel.TRACE)["completed"]
+>       assert not [
+            unit
+            for unit in units
+            if unit["name"].endswith(".addresses_from_raw_specs_without_file_owners")
+        ]
+E       AssertionError: assert not [{'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '9ae785d9e83f881d', 'level': 'TRACE', 'parent_id': '64cee65b8d203a67', 'parent_ids': ('64cee65b8d203a67',), 'start_secs': 1797112037, 'start_nanos': 863358000, 'duration_secs': 0, 'duration_nanos': 265798, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '3c0d4b5cf020dd04', 'level': 'TRACE', 'parent_id': '5d5b8274bfded4df', 'parent_ids': ('5d5b8274bfded4df',), 'start_secs': 1797112037, 'start_nanos': 863117283, 'duration_secs': 0, 'duration_nanos': 615138, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '7f77b7909fe7d9a7', 'level': 'TRACE', 'parent_id': '8618dd93630987b9', 'parent_ids': ('8618dd93630987b9',), 'start_secs': 1797112037, 'start_nanos': 865038012, 'duration_secs': 0, 'duration_nanos': 258908, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '4f20059ba18f1885', 'level': 'TRACE', 'parent_id': '77ded0ecb67e2317', 'parent_ids': ('77ded0ecb67e2317',), 'start_secs': 1797112037, 'start_nanos': 866110375, 'duration_secs': 0, 'duration_nanos': 238577, 'metadata': {}, 'artifacts': {}}]
+
+src/python/pants/backend/javascript/package_json_test.py:101: AssertionError
+- generated xml file: src.python.pants.backend.javascript.package_json_test.py.tests.xml -
+=========================== short test summary info ============================
+FAILED src/python/pants/backend/javascript/package_json_test.py::test_owning_package_reuses_package_targets[options0] - AssertionError: assert not [{'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '7b6f81f653b97a92', 'level': 'TRACE', 'parent_id': '84a2ebfc955b90c2', 'parent_ids': ('84a2ebfc955b90c2',), 'start_secs': 1797112037, 'start_nanos': 734054683, 'duration_secs': 0, 'duration_nanos': 360700, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': 'c3e31332510146dc', 'level': 'TRACE', 'parent_id': '4afabe58b602ec83', 'parent_ids': ('4afabe58b602ec83',), 'start_secs': 1797112037, 'start_nanos': 732860885, 'duration_secs': 0, 'duration_nanos': 1713023, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '099f013a7da1d9e1', 'level': 'TRACE', 'parent_id': 'a49173537a9ed4a6', 'parent_ids': ('a49173537a9ed4a6',), 'start_secs': 1797112037, 'start_nanos': 736674403, 'duration_secs': 0, 'duration_nanos': 543777, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '13881ae02e886d17', 'level': 'TRACE', 'parent_id': '1cbfdd975155453a', 'parent_ids': ('1cbfdd975155453a',), 'start_secs': 1797112037, 'start_nanos': 738490698, 'duration_secs': 0, 'duration_nanos': 391732, 'metadata': {}, 'artifacts': {}}]
+FAILED src/python/pants/backend/javascript/package_json_test.py::test_owning_package_reuses_package_targets[options1] - AssertionError: assert not [{'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '9ae785d9e83f881d', 'level': 'TRACE', 'parent_id': '64cee65b8d203a67', 'parent_ids': ('64cee65b8d203a67',), 'start_secs': 1797112037, 'start_nanos': 863358000, 'duration_secs': 0, 'duration_nanos': 265798, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '3c0d4b5cf020dd04', 'level': 'TRACE', 'parent_id': '5d5b8274bfded4df', 'parent_ids': ('5d5b8274bfded4df',), 'start_secs': 1797112037, 'start_nanos': 863117283, 'duration_secs': 0, 'duration_nanos': 615138, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '7f77b7909fe7d9a7', 'level': 'TRACE', 'parent_id': '8618dd93630987b9', 'parent_ids': ('8618dd93630987b9',), 'start_secs': 1797112037, 'start_nanos': 865038012, 'duration_secs': 0, 'duration_nanos': 258908, 'metadata': {}, 'artifacts': {}}, {'name': 'pants.engine.internals.specs_rules.addresses_from_raw_specs_without_file_owners', 'span_id': '4f20059ba18f1885', 'level': 'TRACE', 'parent_id': '77ded0ecb67e2317', 'parent_ids': ('77ded0ecb67e2317',), 'start_secs': 1797112037, 'start_nanos': 866110375, 'duration_secs': 0, 'duration_nanos': 238577, 'metadata': {}, 'artifacts': {}}]
+======================= 2 failed, 14 deselected in 1.57s =======================
+
+
+
+✕ src/python/pants/backend/javascript/package_json_test.py:tests failed in 2.50s.

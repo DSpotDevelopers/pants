@@ -1,0 +1,13 @@
+{
+  "label": "native-after-isolated",
+  "seconds": 282.6718319780193,
+  "exit": 0,
+  "module_sha256": "5e9dee871b9ff5f7ad742a1f1b2e8ad1227bd7a19246d36bc8ab85e3e44e8841",
+  "daemon": {
+    "pid": 305138,
+    "memory": [
+      "VmHWM:\t 3188140 kB",
+      "VmRSS:\t 3155704 kB"
+    ]
+  }
+}
