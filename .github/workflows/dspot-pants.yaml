@@ -194,63 +194,30 @@ jobs:
           fi
 
   release-aarch64:
-    # The same release built for linux_aarch64, where an Apple-silicon line's native arm64 image runs it: the source's
-    # release script on the fleet's arm64 runner class (fleet docker-slots: ARM64, dspot-arm64). Only a dispatched
-    # release build runs it, so no pull request waits for an arm64 slot; the focused tests keep the x86_64 natives.
+    # The same release built for linux_aarch64, where an Apple-silicon line's native arm64 image runs it. The fleet has no
+    # arm64 runner (adding one is a capacity change), so this x86_64 runner builds it in an arm64 container under QEMU:
+    # the build job's own steps and release script, then the container's peak memory and the release's time. Only a
+    # dispatched release build runs it; the focused tests keep the x86_64 natives.
     if: github.event_name == 'workflow_dispatch'
     needs: [source]
-    runs-on: [self-hosted, linux, ARM64, dspot-arm64]
-    timeout-minutes: 120
+    runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
+    timeout-minutes: 720
     env:
       CI_ARTIFACTS_S3_ACCESS_KEY_ID: ${{ secrets.CI_ARTIFACTS_S3_ACCESS_KEY_ID }}
       CI_ARTIFACTS_S3_SECRET_ACCESS_KEY: ${{ secrets.CI_ARTIFACTS_S3_SECRET_ACCESS_KEY }}
       CI_ARTIFACTS_S3_ENDPOINT: ${{ secrets.CI_ARTIFACTS_S3_ENDPOINT }}
       CI_ARTIFACTS_S3_BUCKET: ${{ secrets.CI_ARTIFACTS_S3_BUCKET }}
       CI_ARTIFACTS_S3_REGION: ${{ secrets.CI_ARTIFACTS_S3_REGION }}
-      CARGO_BUILD_JOBS: '1'
-      PANTS_PANTSD: 'false'
-      PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM: '1'
-      PANTS_REMOTE_CACHE_READ: 'false'
-      PANTS_REMOTE_CACHE_WRITE: 'false'
-      HONEYCOMB_API_KEY: --DISABLED--
-      PANTS_OPENTELEMETRY_ENABLED: 'False'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ needs.source.outputs.head }}
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
-      - name: Install the pinned standalone Python
-        run: build-support/bin/dspot_ci_python.sh
-      - name: Install the source's Rust toolchain
-        run: |
-          curl --fail --silent --show-error --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          "$HOME/.cargo/bin/rustup" default "$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' src/rust/rust-toolchain)"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Restore Rust build inputs from Garage
-        run: build-support/bin/dspot_ci_store.sh restore-cache build
-      - name: Install Protoc
-        uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
-        with:
-          version: 23.x
-      - name: Build the release from the checked source
+      - name: Build the linux_aarch64 release in an arm64 container
         env:
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}
-        run: build-support/bin/dspot_release_build.sh
-      - name: Retain the un-published release artifacts in Garage
-        env:
-          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
-        run: build-support/bin/dspot_ci_store.sh put release
-      - name: Save Rust build inputs in Garage
-        if: ${{ !cancelled() }}
-        run: build-support/bin/dspot_ci_store.sh save-cache build
-      - name: Report build memory
-        if: always()
-        run: |
-          if test -r /sys/fs/cgroup/memory.peak; then
-            printf 'Build peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
-            cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: build-support/bin/dspot_arm64_release.sh
 
   tests:
     needs: [source, build]
