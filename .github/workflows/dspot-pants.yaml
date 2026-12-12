@@ -244,6 +244,13 @@ jobs:
       - name: Save Rust build inputs in Garage
         if: ${{ !cancelled() }}
         run: build-support/bin/dspot_ci_store.sh save-cache build
+      - name: Report build memory
+        if: always()
+        run: |
+          if test -r /sys/fs/cgroup/memory.peak; then
+            printf 'Build peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
+            cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   tests:
     needs: [source, build]
