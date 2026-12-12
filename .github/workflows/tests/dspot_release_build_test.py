@@ -215,27 +215,28 @@ def test_the_release_is_built_for_each_machine_from_its_own_pins() -> None:
         assert all(pin in text for pin in pins), path
 
 
-def test_a_dispatched_release_also_builds_linux_aarch64_on_the_arm64_runner_class() -> None:
-    """The fleet's Apple-silicon slots carry ARM64 and dspot-arm64 (fleet docker-slots.sh); only a dispatched release
-    build runs there, from the same script and pinned Python, and keeps its release beside the x86_64 one."""
+def test_a_dispatched_release_builds_linux_aarch64_in_an_arm64_container_on_an_x86_runner() -> None:
+    """The fleet has no arm64 runner: a dispatched release builds linux_aarch64 on the tests job's x86_64 runner class,
+    in an arm64 container under QEMU, from the same release script and pinned Python, and keeps it in Garage."""
     job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["release-aarch64"]
-    assert job["runs-on"] == ["self-hosted", "linux", "ARM64", "dspot-arm64"]
+    assert job["runs-on"] == yaml.safe_load(WORKFLOW.read_text())["jobs"]["tests"]["runs-on"]
     assert job["if"] == "github.event_name == 'workflow_dispatch'"
     assert job["needs"] == ["source"]
-    runs = [step.get("run", "").strip() for step in job["steps"]]
-    assert runs.index("build-support/bin/dspot_ci_python.sh") < runs.index(str(SCRIPT))
-    assert runs.index(str(SCRIPT)) < runs.index("build-support/bin/dspot_ci_store.sh put release")
-    (build,) = [step for step in job["steps"] if step.get("run", "").strip() == str(SCRIPT)]
+    (build,) = [step for step in job["steps"] if step.get("run", "").strip() == "build-support/bin/dspot_arm64_release.sh"]
     assert build["env"]["EXPECTED_HEAD"] == "${{ needs.source.outputs.head }}"
+    host = Path("build-support/bin/dspot_arm64_release.sh").read_text()
+    assert "--platform linux/arm64" in host and "--install arm64" in host
+    assert all("@sha256:" in line for line in host.splitlines() if line.startswith(("readonly IMAGE=", "readonly BINFMT=")))
+    assert "--volume" not in host and " -v " not in host, "a socket runner's paths are not the Docker host's"
+    inside = Path("build-support/bin/dspot_arm64_release_container.sh").read_text().splitlines()
+    order = [next(i for i, line in enumerate(inside) if needle in line) for needle in
+             ("build-support/bin/dspot_ci_python.sh", str(SCRIPT), "dspot_ci_store.sh put release", "memory.peak")]
+    assert order == sorted(order)
 
 
-def test_the_aarch64_release_reports_its_peak_memory_as_the_build_job_does() -> None:
-    """A CI job added to the fleet states what it uses (RULE-091): its cgroup peak memory beside the release script's
-    elapsed, user and system time, so its runner size is chosen from a measurement."""
-    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-    def report(job: str) -> dict:
-        (step,) = [step for step in jobs[job]["steps"] if step.get("name") == "Report build memory"]
-        return step
-    assert report("release-aarch64") == report("build")
-    assert report("release-aarch64")["if"] == "always()"
+def test_the_aarch64_release_reports_its_peak_memory_and_time() -> None:
+    """A CI job added to the fleet states what it uses (RULE-091): the arm64 container's cgroup peak memory beside the
+    release script's elapsed, user and system time, so its runner size is chosen from a measurement."""
+    inside = Path("build-support/bin/dspot_arm64_release_container.sh").read_text()
+    assert "Build peak memory (bytes): $(cat /sys/fs/cgroup/memory.peak)" in inside
     assert "TIMEFORMAT='release elapsed=%R user=%U system=%S seconds'" in SCRIPT.read_text()
