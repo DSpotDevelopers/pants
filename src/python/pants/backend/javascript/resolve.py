@@ -57,7 +57,9 @@ async def _get_node_package_json_directory(req: RequestNodeResolve) -> str:
     ):
         target = wrapped.target
     else:
-        owning_pkg = await find_owning_package(OwningNodePackageRequest(wrapped.target.address))
+        owning_pkg = await find_owning_package(
+            OwningNodePackageRequest(wrapped.target.address), **implicitly()
+        )
         target = owning_pkg.ensure_owner()
     return os.path.dirname(target[PackageJsonSourceField].file_path)
 
