@@ -22,9 +22,14 @@ if [[ ! -x "$aws" ]]; then
   exec 9> "$root/install.lock"
   flock 9
   if [[ ! -x "$aws" ]]; then
+    case "$(uname -m)" in
+      x86_64) aws_sha=2e57ed5587de3789d39841c0f309134ccc13a215af597c7739f7102deca30dad ;;
+      aarch64) aws_sha=3070c0f6cc12e63ca5723085d71dfcb9c26369e29060d997d62c0d5ee6b48d3d ;;
+      *) echo 'no pinned AWS CLI for this machine' >&2; exit 1 ;;
+    esac
     curl --fail --silent --show-error --location \
-      https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.32.0.zip -o "$stage/aws.zip"
-    echo "2e57ed5587de3789d39841c0f309134ccc13a215af597c7739f7102deca30dad  $stage/aws.zip" | sha256sum --check --status
+      "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m)-2.32.0.zip" -o "$stage/aws.zip"
+    echo "$aws_sha  $stage/aws.zip" | sha256sum --check --status
     unzip -q "$stage/aws.zip" -d "$stage"
     "$stage/aws/install" --install-dir "$root/install" --bin-dir "$root/bin" --update > /dev/null
   fi
@@ -48,7 +53,8 @@ operation="${1:?put|get|save-cache|restore-cache}"
 kind="${2:?native|release|build|nightly}"
 case "$operation:$kind" in
   put:native | get:native | put:release)
-    key="$prefix/$head/$run/$kind.tar.gz"
+    # One run builds a release per machine (x86_64, aarch64): each archive names its own.
+    key="$prefix/$head/$run/$kind-$(uname -m).tar.gz"
     ;;
   save-cache:build | restore-cache:build | save-cache:nightly | restore-cache:nightly)
     # Cargo checks source freshness. Separate release's glibc linker from nightly's native linker.

@@ -14,7 +14,14 @@ set -euo pipefail
 
 readonly GLIBC="2.28"
 readonly ZIG_VERSION="0.15.2"
-readonly ZIG_SHA256="02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239"
+# The runner's machine is the release's: x86_64, or aarch64 for an Apple-silicon line's arm64 image.
+readonly ARCH="$(uname -m)"
+case "${ARCH}" in
+  x86_64) readonly ZIG_SHA256="02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239" ;;
+  aarch64) readonly ZIG_SHA256="958ed7d1e00d0ea76590d27666efbf7a932281b3d7ba0c6b01b0ff26498f667f" ;;
+  *) echo "no release build for ${ARCH}" >&2; exit 1 ;;
+esac
+readonly TARGET_VAR="${ARCH}_unknown_linux_gnu"
 readonly CARGO_ZIGBUILD_VERSION="0.22.1"
 
 repo="$(git rev-parse --show-toplevel)"
@@ -26,7 +33,7 @@ zig_home="${RUNNER_TOOL_CACHE:-${HOME}/.cache}/dspot-zig/${ZIG_VERSION}"
 if [[ ! -x "${zig_home}/zig" ]]; then
   archive="$(mktemp)"
   curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-    "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" --output "${archive}"
+    "https://ziglang.org/download/${ZIG_VERSION}/zig-${ARCH}-linux-${ZIG_VERSION}.tar.xz" --output "${archive}"
   echo "${ZIG_SHA256}  ${archive}" | sha256sum --check --strict -
   unpacked="$(mktemp -d)"
   tar --extract --xz --file "${archive}" --directory "${unpacked}" --strip-components=1
@@ -54,7 +61,7 @@ rm -rf "${HOME}/.cache/pants/native_code"
 for tool in cc c++; do
   cat > "${wrappers}/${tool}" << EOF
 #!/bin/sh
-exec "${zigbuild}" zig ${tool} -- -g -fno-sanitize=all -target x86_64-linux-gnu.${GLIBC} "\$@"
+exec "${zigbuild}" zig ${tool} -- -g -fno-sanitize=all -target ${ARCH}-linux-gnu.${GLIBC} "\$@"
 EOF
   chmod +x "${wrappers}/${tool}"
 done
@@ -64,9 +71,9 @@ export LDSHARED="${wrappers}/cc -shared"
 # Compiler choice belongs to this release invocation, not the shared source declarations: editing
 # src/python/pants/BUILD selects every source target there and hundreds of direct-dependent suites.
 export PANTS_SUBPROCESS_ENVIRONMENT_ENV_VARS="+['CC','LDSHARED']"
-export CC_x86_64_unknown_linux_gnu="${wrappers}/cc"
-export CXX_x86_64_unknown_linux_gnu="${wrappers}/c++"
-export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="${wrappers}/cc"
+export "CC_${TARGET_VAR}=${wrappers}/cc"
+export "CXX_${TARGET_VAR}=${wrappers}/c++"
+export "CARGO_TARGET_${TARGET_VAR^^}_LINKER=${wrappers}/cc"
 # aws-lc's jitter entropy source must be compiled without optimisation, which zig's driver does not keep.
 export AWS_LC_SYS_NO_JITTER_ENTROPY=1
 

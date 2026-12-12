@@ -6,11 +6,16 @@
 # builds need LD_LIBRARY_PATH, which Pants deliberately doesn't pass to sandboxed children.
 set -euo pipefail
 
-# The Linux x86_64 distribution already pinned by core/subsystems/python_bootstrap.py.
+# The runner's Linux distribution of the one release core/subsystems/python_bootstrap.py pins, by its SHA256SUMS.
 readonly VERSION="3.14.0"
 readonly RELEASE="20251014"
-readonly SHA256="493c477b4a88bb1ea2f6c6f57fa0e88ffbe55d9e7b1405c4699f2d41c04eb154"
-readonly URL="https://github.com/astral-sh/python-build-standalone/releases/download/${RELEASE}/cpython-${VERSION}+${RELEASE}-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+arch="$(uname -m)"
+case "${arch}" in
+  x86_64) readonly SHA256="493c477b4a88bb1ea2f6c6f57fa0e88ffbe55d9e7b1405c4699f2d41c04eb154" ;;
+  aarch64) readonly SHA256="7dbb43b742c040835a277318355fb359b41e509dbf4fbb614da38005a9290e16" ;;
+  *) echo "no pinned Python for ${arch}" >&2; exit 1 ;;
+esac
+readonly URL="https://github.com/astral-sh/python-build-standalone/releases/download/${RELEASE}/cpython-${VERSION}+${RELEASE}-${arch}-unknown-linux-gnu-install_only_stripped.tar.gz"
 root="${RUNNER_TOOL_CACHE:?}/dspot-python"
 # A new immutable generation: never rewrite metadata used by another running slot.
 metadata_sha256="$(sha256sum "$(dirname "${BASH_SOURCE[0]}")/dspot_relocate_python.py")"
