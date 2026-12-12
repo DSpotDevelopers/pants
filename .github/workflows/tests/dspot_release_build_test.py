@@ -12,6 +12,7 @@ native file of its wheel or PEX needs a newer glibc.
 from __future__ import annotations
 
 import os
+import platform
 import subprocess
 import tarfile
 from pathlib import Path
@@ -44,8 +45,8 @@ def test_the_build_job_builds_the_release_with_the_sources_script() -> None:
 def test_the_script_links_natives_against_the_floor_and_checks_the_wheel_and_pex() -> None:
     script = SCRIPT.read_text()
     assert 'readonly GLIBC="2.28"' in script
-    assert "-target x86_64-linux-gnu.${GLIBC}" in script
-    assert 'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="${wrappers}/cc"' in script
+    assert "-target ${ARCH}-linux-gnu.${GLIBC}" in script
+    assert 'export "CARGO_TARGET_${TARGET_VAR^^}_LINKER=${wrappers}/cc"' in script
     check = script[script.index("dspot_glibc_floor.py") :]
     assert '--glibc "${GLIBC}"' in check
     assert "pantsbuild_pants-" in check and "dist/src.python.pants/pants-pex.pex" in check
@@ -125,7 +126,7 @@ def test_native_archive_keeps_its_exact_run_and_executable_modes(tmp_path: Path)
     for path in paths:
         assert (native / path).read_text() == path
     assert (native / "bin/native_client").stat().st_mode & 0o111 == 0o111
-    assert (store / "ci-artifacts/pants" / ("a" * 40) / "123-2/native.tar.gz").is_file()
+    assert (store / "ci-artifacts/pants" / ("a" * 40) / f"123-2/native-{platform.machine()}.tar.gz").is_file()
     # A test-only rerun reads its successful producer's attempt; another head never matches.
     env.update(GITHUB_RUN_ATTEMPT="3", CI_ARTIFACTS_RUN="123-2")
     assert run("get", "native").returncode == 0
@@ -168,7 +169,7 @@ def test_native_archive_keeps_its_exact_run_and_executable_modes(tmp_path: Path)
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(path)
     assert run("put", "release").returncode == 0
-    release = next(store.rglob("release.tar.gz"))
+    release = next(store.rglob(f"release-{platform.machine()}.tar.gz"))
     with tarfile.open(release) as archive:
         for path in ("dist/deploy/wheels/pants.whl", "dist/src.python.pants/pants-pex.pex"):
             assert archive.extractfile(path).read().decode() == path
@@ -201,3 +202,28 @@ def test_native_handoff_and_rust_caches_use_garage() -> None:
                 "CI_ARTIFACTS_S3_REGION",
             ):
                 assert job.get("env", {}).get(name) == "${{ secrets." + name + " }}", name
+
+
+def test_the_release_is_built_for_each_machine_from_its_own_pins() -> None:
+    """x86_64 and aarch64 each take their own zig, standalone Python and AWS CLI by checksum; any other machine is
+    refused rather than handed another's."""
+    for path, pins in ((SCRIPT, ("02aa270f183da276", "958ed7d1e00d0ea7")),
+                       (Path("build-support/bin/dspot_ci_python.sh"), ("493c477b4a88bb1e", "7dbb43b742c04083")),
+                       (Path("build-support/bin/dspot_ci_store.sh"), ("2e57ed5587de3789", "3070c0f6cc12e63c"))):
+        text = path.read_text()
+        assert "x86_64)" in text and "aarch64)" in text and "*)" in text, path
+        assert all(pin in text for pin in pins), path
+
+
+def test_a_dispatched_release_also_builds_linux_aarch64_on_the_arm64_runner_class() -> None:
+    """The fleet's Apple-silicon slots carry ARM64 and dspot-arm64 (fleet docker-slots.sh); only a dispatched release
+    build runs there, from the same script and pinned Python, and keeps its release beside the x86_64 one."""
+    job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["release-aarch64"]
+    assert job["runs-on"] == ["self-hosted", "linux", "ARM64", "dspot-arm64"]
+    assert job["if"] == "github.event_name == 'workflow_dispatch'"
+    assert job["needs"] == ["source"]
+    runs = [step.get("run", "").strip() for step in job["steps"]]
+    assert runs.index("build-support/bin/dspot_ci_python.sh") < runs.index(str(SCRIPT))
+    assert runs.index(str(SCRIPT)) < runs.index("build-support/bin/dspot_ci_store.sh put release")
+    (build,) = [step for step in job["steps"] if step.get("run", "").strip() == str(SCRIPT)]
+    assert build["env"]["EXPECTED_HEAD"] == "${{ needs.source.outputs.head }}"
