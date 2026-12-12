@@ -1,0 +1,43 @@
+22:15:39.23 [INFO] Using sandboxer socket path /jobs/codex-q-r1-20261101/cache-disk/tmp/run/pants/39e8b688df9e9b5c/sandboxer-306609-0.sock
+22:15:39.89 [INFO] Completed: Format with `ruff format` (0.0s) - ruff format made no changes.
+22:15:39.89 [INFO] Completed: Add preambles (0.0s) - preamble made no changes.
+
+✓ preamble made no changes.
+✓ ruff format made no changes.
+22:15:41.35 [INFO] Completed: Lint with `ruff check` (0.1s) - ruff check succeeded.
+All checks passed!
+
+
+
+22:15:41.36 [INFO] Completed: Check for visibility rule violations (0.1s) - visibility succeeded.
+22:15:44.70 [INFO] Completed: Fix with Autoflake (3.4s) - autoflake made no changes.
+22:15:45.36 [INFO] Completed: Lint with Flake8 (4.1s) - flake8 succeeded.
+Partition: ['CPython==3.14.*']
+
+
+
+✓ autoflake succeeded.
+✓ flake8 succeeded.
+✓ preamble succeeded.
+✓ ruff check succeeded.
+✓ ruff format succeeded.
+✓ visibility succeeded.
+22:15:49.31 [INFO] Completed: Typecheck using MyPy - mypy (4.0s) - mypy succeeded.
+Success: no issues found in 11 source files
+
+
+
+✓ mypy (python-default, ['CPython==3.14.*']) succeeded in 0.87s.
+22:15:53.05 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/nodejs_project_test.py:tests (3.7s) - succeeded.
+22:15:56.32 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/package_json_test.py:tests (7.0s) - succeeded.
+22:16:00.31 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/nodejs_project_environment_test.py:tests (11.0s) - succeeded.
+22:16:08.45 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests (19.1s) - succeeded.
+22:16:10.74 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/resolve_test.py:tests (21.4s) - succeeded.
+22:16:13.21 [INFO] Completed: Run Pytest - src/python/pants/backend/javascript/goals/test_test.py:tests (23.9s) - succeeded.
+
+✓ src/python/pants/backend/javascript/dependency_inference/rules_test.py:tests succeeded in 8.10s.
+✓ src/python/pants/backend/javascript/goals/test_test.py:tests succeeded in 2.42s.
+✓ src/python/pants/backend/javascript/nodejs_project_environment_test.py:tests succeeded in 3.97s.
+✓ src/python/pants/backend/javascript/nodejs_project_test.py:tests succeeded in 3.53s.
+✓ src/python/pants/backend/javascript/package_json_test.py:tests succeeded in 3.25s.
+✓ src/python/pants/backend/javascript/resolve_test.py:tests succeeded in 2.27s.

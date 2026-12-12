@@ -1,6 +1,6 @@
 # Queue item 582 / TODO-11185: company check planning
 
-Source proposal: `perf/node-package-ancestor-resolution`, head `7bfc6b7`,
+Source proposal: `perf/node-package-ancestor-resolution`, head `5a120e1edad38a0b58107c3fe10d75dcd6257d62`,
 against DSpotDevelopers/pants `dspot/2.33.2-patched` at
 `e2149ac816edb5f6bc57d4d40a808d24c2a9bd38`.
 
@@ -22,7 +22,7 @@ package target collection with the same AncestorGlobSpec predicate and ordering.
 
 Both parameterized native tests first assert exact nearest owners, third-party
 links, sibling boundaries and independence from a query tag. At `bd1e103` they then
-fail on four repeated address-expansion workunits; at `7bfc6b7` they pass with zero.
+fail on four repeated address-expansion workunits; at `5a120e1` they pass with zero.
 No test-selection rule, runner size, capacity, shard or timeout changes.
 
 ## Focused qualification
@@ -38,18 +38,29 @@ PANTS_VERSION=2.33.2+dspot.27 \
 PANTS_BOOTSTRAP_URLS=/home/adrian/worktrees/company-codex-q/pants-bootstrap-urls.json \
 PANTS_RULE_THREADS_CORE=2 PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=1 \
 /usr/local/bin/pants --no-pantsd --no-watch-filesystem \
- '--backend-packages=-["pants_explorer.server", "internal_plugins.test_lockfile_fixtures"]' \
- fmt lint check test \
- src/python/pants/backend/javascript/package_json.py \
- src/python/pants/backend/javascript/package_json_test.py \
- src/python/pants/backend/javascript/dependency_inference/rules_test.py \
- src/python/pants/backend/javascript/goals/test_test.py \
- src/python/pants/backend/javascript/nodejs_project_test.py
+  '--backend-packages=-["pants_explorer.server", "internal_plugins.test_lockfile_fixtures"]' \
+  fmt lint check test \
+  src/python/pants/backend/javascript/package_json.py \
+  src/python/pants/backend/javascript/package_json_test.py \
+  src/python/pants/backend/javascript/dependency_inference/rules.py \
+  src/python/pants/backend/javascript/dependency_inference/rules_test.py \
+  src/python/pants/backend/javascript/goals/test.py \
+  src/python/pants/backend/javascript/goals/test_test.py \
+  src/python/pants/backend/javascript/nodejs_project_environment.py \
+  src/python/pants/backend/javascript/nodejs_project_environment_test.py \
+  src/python/pants/backend/javascript/resolve.py \
+  src/python/pants/backend/javascript/resolve_test.py \
+  src/python/pants/backend/javascript/nodejs_project_test.py
 ```
 
-All four test targets pass; formatting, lint, visibility and strict MyPy pass.
+All six test targets pass; formatting, lint, visibility and strict MyPy pass.
 For the red/green cells use the same setup, goal `test`, only `package_json_test.py`,
 and `--pytest-args='-k owning_package'`.
+
+The final qualification also checks all four production caller modules. Before their
+ordinary implicit bindings are added, MyPy reports six missing-input errors; the
+final eleven-file check passes. The measured ownership module itself is unchanged
+at the final head. The existing source and runtime test behavior stays the same.
 
 ## Matched planner measurement
 

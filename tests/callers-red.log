@@ -1,0 +1,35 @@
+22:13:57.35 [INFO] Using sandboxer socket path /jobs/codex-q-r1-20261101/cache-disk/tmp/run/pants/39e8b688df9e9b5c/sandboxer-306357-0.sock
+22:14:02.43 [INFO] Starting: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, node-semver==0.9.0, packaging==26.0, types-PyYAML==6.0.12.20250915, t... (22 characters truncated)
+22:14:04.34 [INFO] Completed: Building 6 requirements for requirements.pex from the 3rdparty/python/user_reqs.lock resolve: PyYAML<7.0,>=6.0, ansicolors==1.1.8, node-semver==0.9.0, packaging==26.0, types-PyYAML==6.0.12.20250915, t... (22 characters truncated) (1.9s)
+22:14:04.34 [INFO] Starting: Building requirements_venv.pex
+22:14:06.56 [INFO] Completed: Building requirements_venv.pex (2.2s)
+22:14:07.19 [ERROR] Completed: Typecheck using MyPy - mypy (9.4s) - mypy failed (exit code 1).
+src/python/pants/backend/javascript/resolve.py: note: In function "_get_node_package_json_directory":
+src/python/pants/backend/javascript/resolve.py:60:28: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+            owning_pkg = await find_owning_package(OwningNodePackageRequest(wrapped.target.address))
+                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/python/pants/backend/javascript/dependency_inference/rules.py: note: In function "map_candidate_node_packages":
+src/python/pants/backend/javascript/dependency_inference/rules.py:140:24: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+        owning_pkg = await find_owning_package(OwningNodePackageRequest(req.address))
+                           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/python/pants/backend/javascript/dependency_inference/rules.py: note: In function "_prepare_inference_metadata":
+src/python/pants/backend/javascript/dependency_inference/rules.py:167:9: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+            find_owning_package(OwningNodePackageRequest(address)),
+            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/python/pants/backend/javascript/dependency_inference/rules.py: note: In function "infer_stylesheet_dependencies":
+src/python/pants/backend/javascript/dependency_inference/rules.py:313:9: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+            find_owning_package(
+            ^~~~~~~~~~~~~~~~~~~~
+src/python/pants/backend/javascript/nodejs_project_environment.py: note: In function "get_nodejs_environment":
+src/python/pants/backend/javascript/nodejs_project_environment.py:139:9: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+            find_owning_package(OwningNodePackageRequest(req.address)),
+            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/python/pants/backend/javascript/goals/test.py: note: In function "partition_nodejs_tests":
+src/python/pants/backend/javascript/goals/test.py:135:9: error: Missing positional argument "packages" in call to "find_owning_package"  [call-arg]
+            find_owning_package(OwningNodePackageRequest(field_set.address))
+            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Found 6 errors in 4 files (checked 4 source files)
+
+
+
+✕ mypy (python-default, ['CPython==3.14.*']) failed in 0.60s.
