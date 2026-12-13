@@ -4,7 +4,7 @@ This is official Pants **2.33.2** plus the reviewed fixes below. Every fix has a
 Upstream submission is optional and belongs only to the owner; it is not a build or approval gate.
 Apart from the version label and this file, nothing else differs from the `release_2.33.2` tag.
 
-Version: `2.33.2+dspot.27`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.27"` in
+Version: `2.33.2+dspot.28`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.28"` in
 `pants.toml`. The stock scie-pants launcher fetches it through `PANTS_BOOTSTRAP_URLS`, set in the repository's
 committed `.pants.bootstrap`. There's no wrapper script.
 
@@ -62,6 +62,14 @@ The repository-root case retains its discovered resolve and relative wrapper pat
 lookup and leading-slash wrapper filename do not provide a working root-project path in this release.
 
 ## Rules for this branch
+
+`+dspot.28` releases the reviewed Python-only planner fixes through #97, merged as
+`919c613570ed31b49f6daca6d889ded7fcce3f6e`: indexed source ownership and TypeScript
+configuration discovery, import inference without per-import coroutines, and shared
+Node package targets resolved once and injected into their callers. Native build
+inputs are unchanged from `+dspot.27`. Build through the supported release workflow
+below; stage its checksum-verified PEX on every runner before changing any company pin.
+The company pin and runner capacity are unchanged by this release.
 
 - Fixes are reviewed on this fork and recorded above with their removal conditions. The owner clarified on
   2026-11-12 that an open upstream PR is not required. Only the owner may submit or discuss changes upstream.
