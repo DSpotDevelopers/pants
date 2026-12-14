@@ -45,14 +45,18 @@ run="${CI_ARTIFACTS_RUN:-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}}"
 # The bucket's default seven-day retention matches the replaced native/release artifacts.
 prefix="pants"
 operation="${1:?put|get|save-cache|restore-cache}"
-kind="${2:?native|release|build|nightly}"
+kind="${2:?native|release|release-aarch64|build|build-aarch64|nightly}"
 case "$operation:$kind" in
-  put:native | get:native | put:release)
+  # The release-aarch64 job takes the build job's release (its x86_64 wheel and PEX) and keeps its own.
+  put:native | get:native | put:release | get:release | put:release-aarch64)
     key="$prefix/$head/$run/$kind.tar.gz"
     ;;
-  save-cache:build | restore-cache:build | save-cache:nightly | restore-cache:nightly)
-    # Cargo checks source freshness. Separate release's glibc linker from nightly's native linker.
-    fingerprint="$(cat src/rust/Cargo.lock src/rust/rust-toolchain build-support/bin/dspot_release_build.sh | sha256sum | cut -d' ' -f1)"
+  save-cache:build | restore-cache:build | save-cache:nightly | restore-cache:nightly | save-cache:build-aarch64 | restore-cache:build-aarch64)
+    # Cargo checks source freshness. Separate release's glibc linker from nightly's native linker; the aarch64 cross
+    # build keys on its own script as well.
+    inputs=(src/rust/Cargo.lock src/rust/rust-toolchain build-support/bin/dspot_release_build.sh)
+    if [[ "$kind" == build-aarch64 ]]; then inputs+=(build-support/bin/dspot_release_aarch64.sh); fi
+    fingerprint="$(cat "${inputs[@]}" | sha256sum | cut -d' ' -f1)"
     prefix="$prefix/cache/$(uname -sm | tr ' ' '-')/$kind/$fingerprint/"
     key="${prefix}${head}-${run}.tar.gz"
     ;;
@@ -77,7 +81,8 @@ if [[ "$operation" == put || "$operation" == save-cache ]]; then
         engine/internals/native_engine.so engine/internals/native_engine.so.metadata
       ;;
     release) tar -czf "$stage/data.tar.gz" dist/deploy/wheels dist/src.python.pants/pants-pex* ;;
-    build | nightly)
+    release-aarch64) tar -czf "$stage/data.tar.gz" dist/aarch64 ;;
+    build | build-aarch64 | nightly)
       mkdir -p src/rust/target "$HOME/.cargo/registry" "$HOME/.cargo/git"
       tar -czf "$stage/data.tar.gz" src/rust/target -C "$HOME" .cargo/registry .cargo/git
       ;;
@@ -96,6 +101,8 @@ else
   echo "$digest  $stage/data.tar.gz" | sha256sum --check --status
   if [[ "$kind" == native ]]; then
     tar -xzf "$stage/data.tar.gz" --no-same-owner -C src/python/pants
+  elif [[ "$kind" == release ]]; then
+    tar -xzf "$stage/data.tar.gz" --no-same-owner
   else
     tar -xzf "$stage/data.tar.gz" --no-same-owner --exclude=.cargo
     tar -xzf "$stage/data.tar.gz" --no-same-owner -C "$HOME" .cargo

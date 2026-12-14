@@ -193,6 +193,68 @@ jobs:
             cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  release-aarch64:
+    needs: [source, build]
+    # The linux_aarch64 release for arm64 hosts (an Apple-silicon Mac's line image), cross-compiled on the build's own
+    # x86_64 runner class: the release's zig and cargo-zigbuild target aarch64-linux-gnu at the same glibc floor, so no
+    # arm64 runner, no emulation and no privileged container are needed. One more engine build, with the build job's
+    # single cargo job; its peak memory and CPU are reported below, failed or not.
+    runs-on: [self-hosted, linux, x64, dspot, heavy-ok]
+    timeout-minutes: 120
+    env:
+      CI_ARTIFACTS_S3_ACCESS_KEY_ID: ${{ secrets.CI_ARTIFACTS_S3_ACCESS_KEY_ID }}
+      CI_ARTIFACTS_S3_SECRET_ACCESS_KEY: ${{ secrets.CI_ARTIFACTS_S3_SECRET_ACCESS_KEY }}
+      CI_ARTIFACTS_S3_ENDPOINT: ${{ secrets.CI_ARTIFACTS_S3_ENDPOINT }}
+      CI_ARTIFACTS_S3_BUCKET: ${{ secrets.CI_ARTIFACTS_S3_BUCKET }}
+      CI_ARTIFACTS_S3_REGION: ${{ secrets.CI_ARTIFACTS_S3_REGION }}
+      CARGO_BUILD_JOBS: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.source.outputs.head }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install the pinned standalone Python
+        run: build-support/bin/dspot_ci_python.sh
+      - name: Install the source's Rust toolchain
+        run: |
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          "$HOME/.cargo/bin/rustup" default "$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' src/rust/rust-toolchain)"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Restore the aarch64 Rust build inputs from Garage
+        run: build-support/bin/dspot_ci_store.sh restore-cache build-aarch64
+      - name: Install Protoc
+        uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
+        with:
+          version: 23.x
+      - name: Take the build job's release
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+          CI_ARTIFACTS_RUN: ${{ needs.build.outputs.native-run }}
+        run: build-support/bin/dspot_ci_store.sh get release
+      - name: Cross-build the linux_aarch64 release from the checked source
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: build-support/bin/dspot_release_aarch64.sh
+      - name: Retain the un-published linux_aarch64 release in Garage
+        env:
+          EXPECTED_HEAD: ${{ needs.source.outputs.head }}
+        run: build-support/bin/dspot_ci_store.sh put release-aarch64
+      - name: Save the aarch64 Rust build inputs in Garage
+        if: ${{ !cancelled() }}
+        run: build-support/bin/dspot_ci_store.sh save-cache build-aarch64
+      - name: Report peak memory and CPU
+        if: always()
+        run: |
+          if test -r /sys/fs/cgroup/memory.peak; then
+            printf 'release-aarch64 peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
+            cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -r /sys/fs/cgroup/cpu.stat; then
+            printf '\n\nrelease-aarch64 CPU (cpu.stat):\n\n' >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' /sys/fs/cgroup/cpu.stat >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   tests:
     needs: [source, build]
     # The build's runner class: the focused suites run up to 6 minutes each (a JavaScript integration suite 202 s of
@@ -335,7 +397,7 @@ jobs:
 
   result:
     if: always() && needs.source.result == 'success'
-    needs: [source, build, tests]
+    needs: [source, build, release-aarch64, tests]
     runs-on: [self-hosted, linux, x64, slot-cpus-1]
     timeout-minutes: 5
     permissions:
@@ -345,14 +407,16 @@ jobs:
         env:
           HEAD_SHA: ${{ needs.source.outputs.head }}
           BUILD_RESULT: ${{ needs.build.result }}
+          AARCH64_RESULT: ${{ needs.release-aarch64.result }}
           TEST_RESULT: ${{ needs.tests.result }}
         with:
           script: |
-            const passed = process.env.BUILD_RESULT === 'success' && process.env.TEST_RESULT === 'success';
+            const passed = process.env.BUILD_RESULT === 'success' && process.env.AARCH64_RESULT === 'success'
+                && process.env.TEST_RESULT === 'success';
             await github.rest.repos.createCommitStatus({
               ...context.repo, sha: process.env.HEAD_SHA,
               state: passed ? 'success' : 'failure', context: 'DSpot Pants',
-              description: `Release build: ${process.env.BUILD_RESULT}; focused tests: ${process.env.TEST_RESULT}`,
+              description: `Release build: ${process.env.BUILD_RESULT}; linux_aarch64: ${process.env.AARCH64_RESULT}; focused tests: ${process.env.TEST_RESULT}`,
               target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             });
-            if (!passed) core.setFailed('The source build and focused tests must both pass');
+            if (!passed) core.setFailed('The source build, its linux_aarch64 release and the focused tests must all pass');
