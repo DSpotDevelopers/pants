@@ -15,6 +15,7 @@ from pants.backend.python.dependency_inference.parse_python_dependencies import 
     ParsedPythonImports,
 )
 from pants.backend.python.dependency_inference.rules import (
+    AmbiguousDependencyError,
     ConftestDependenciesInferenceFieldSet,
     ImportOwnerStatus,
     ImportResolveResult,
@@ -32,6 +33,7 @@ from pants.backend.python.dependency_inference.rules import (
     infer_python_init_dependencies,
 )
 from pants.backend.python.dependency_inference.subsystem import (
+    AmbiguityBehavior,
     InitFilesInference,
     PythonInferSubsystem,
 )
@@ -361,6 +363,134 @@ def test_infer_python_assets(caplog) -> None:
     assert (
         "['data/both_file_and_resource.txt:txtfiles', 'src/python/data/both_file_and_resource.txt:txtfiles']"
         in caplog.text
+    )
+
+
+def test_infer_python_ambiguity_behavior(caplog) -> None:
+    rule_runner = PythonRuleRunner(
+        rules=[
+            *import_rules(),
+            *target_types_rules.rules(),
+            *core_target_types_rules(),
+            QueryRule(InferredDependencies, [InferPythonImportDependencies]),
+        ],
+        target_types=[
+            PythonSourcesGeneratorTarget,
+            PythonRequirementTarget,
+            ResourcesGeneratorTarget,
+            FilesGeneratorTarget,
+        ],
+    )
+    # An asset two `files` targets own, and a module two `python_sources` targets own.
+    rule_runner.write_files(
+        {
+            "src/python/data/BUILD": dedent(
+                """\
+                files(name='declared', sources=['*.mjs'])
+                files(name='source', sources=['*.mjs'])
+                """
+            ),
+            "src/python/data/catalog-load.mjs": "",
+            "src/python/amb/BUILD": "python_sources(name='a')\npython_sources(name='b')\n",
+            "src/python/amb/__init__.py": "",
+            "src/python/amb/dep.py": "",
+            "src/python/app.py": dedent(
+                """\
+                import amb.dep
+                open("src/python/data/catalog-load.mjs")
+                """
+            ),
+            "src/python/BUILD": "python_sources()",
+        }
+    )
+
+    def run_dep_inference(behavior: AmbiguityBehavior | None) -> InferredDependencies:
+        args = ["--source-root-patterns=src/python", "--python-infer-assets"]
+        if behavior is not None:
+            args.append(f"--python-infer-ambiguity-behavior={behavior.value}")
+        rule_runner.set_options(args, env_inherit={"PATH", "PYENV_ROOT", "HOME"})
+        target = rule_runner.get_target(Address("src/python", relative_file_path="app.py"))
+        return rule_runner.request(
+            InferredDependencies,
+            [
+                InferPythonImportDependencies(
+                    PythonImportDependenciesInferenceFieldSet.create(target)
+                )
+            ],
+        )
+
+    # Unset and `warning` keep Pants' own behaviour: a warning each, and no dependency inferred.
+    for behavior in (None, AmbiguityBehavior.warning):
+        caplog.clear()
+        assert run_dep_inference(behavior) == InferredDependencies([])
+        assert "The target src/python/app.py uses `src/python/data/catalog-load.mjs`" in caplog.text
+        assert "The target src/python/app.py imports `amb.dep`" in caplog.text
+
+    # `error` refuses the target, naming each ambiguous import and asset with its owners.
+    for expected in (
+        "amb.dep: src/python/amb/dep.py:a, src/python/amb/dep.py:b",
+        "src/python/data/catalog-load.mjs: src/python/data/catalog-load.mjs:declared, "
+        "src/python/data/catalog-load.mjs:source",
+    ):
+        with engine_error(AmbiguousDependencyError, contains=expected):
+            run_dep_inference(AmbiguityBehavior.error)
+
+    # An owner the target's `dependencies` include is no ambiguity, as Pants warns of none.
+    rule_runner.write_files(
+        {
+            "src/python/BUILD": dedent(
+                """\
+                python_sources(
+                    dependencies=[
+                        './amb/dep.py:a',
+                        './data/catalog-load.mjs:declared',
+                    ],
+                )
+                """
+            ),
+        }
+    )
+    caplog.clear()
+    assert run_dep_inference(AmbiguityBehavior.error) == InferredDependencies([])
+    assert "cannot safely infer" not in caplog.text
+
+    # An owner chosen in `dependencies` (the others ignored with `!`) is no ambiguity.
+    rule_runner.write_files(
+        {
+            "src/python/BUILD": dedent(
+                """\
+                python_sources(
+                    dependencies=[
+                        '!./amb/dep.py:b',
+                        '!./data/catalog-load.mjs:source',
+                    ],
+                )
+                """
+            ),
+        }
+    )
+    assert run_dep_inference(AmbiguityBehavior.error) == InferredDependencies(
+        [
+            Address("src/python/amb", target_name="a", relative_file_path="dep.py"),
+            Address(
+                "src/python/data", target_name="declared", relative_file_path="catalog-load.mjs"
+            ),
+        ]
+    )
+
+    # The fix: one owner each, inferred as usual.
+    rule_runner.write_files(
+        {
+            "src/python/BUILD": "python_sources()",
+            "src/python/data/BUILD": "files(name='source', sources=['*.mjs'])",
+            "src/python/amb/BUILD": "python_sources(name='a')",
+        }
+    )
+    assert run_dep_inference(AmbiguityBehavior.error) == InferredDependencies(
+        [
+            Address("src/python/amb", target_name="a", relative_file_path="dep.py"),
+            Address("src/python/data", target_name="source", relative_file_path="catalog-load.mjs"),
+        ]
     )
 
 

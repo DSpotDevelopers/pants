@@ -27,6 +27,13 @@ class AmbiguityResolution(Enum):
     by_source_root = "by_source_root"
 
 
+class AmbiguityBehavior(Enum):
+    """What to do when more than one target owns an inferred import or asset and none is chosen."""
+
+    warning = "warning"
+    error = "error"
+
+
 class PythonInferSubsystem(Subsystem):
     options_scope = "python-infer"
     help = "Options controlling which dependencies will be inferred for Python targets."
@@ -165,6 +172,24 @@ class PythonInferSubsystem(Subsystem):
             This is useful when multiple projects in different source roots provide the same
             symbols (because of repeated first-party module paths or overlapping
             requirements.txt) and you want to resolve the ambiguity locally in each project.
+            """
+        ),
+    )
+
+    ambiguity_behavior = EnumOption(
+        default=AmbiguityBehavior.warning,
+        help=softwrap(
+            f"""
+            What to do when more than one target owns an imported module or a used asset (a file
+            or resource path), and neither the target's `dependencies` nor
+            `[python-infer].ambiguity_resolution` chooses one.
+
+            `{AmbiguityBehavior.warning.value}`: log a warning and infer no dependency, as Pants
+            always has.
+
+            `{AmbiguityBehavior.error.value}`: fail, naming each such import or asset and its owners,
+            so the change that gives a file a second owner, or first makes Pants infer it, fails
+            its own goal.
             """
         ),
     )
