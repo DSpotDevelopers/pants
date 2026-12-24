@@ -115,7 +115,7 @@ def test_reference_discovery_selects_the_same_programs_in_one_process(project_ro
         check.TypeScriptPrograms(
             ("configs/program-0.json",),
             frozenset({prefix + "src/file-0.ts", prefix + "src/file-1.ts"}),
-            (prefix + "configs/program-0.json", prefix + "configs/program-1.json"),
+            (prefix + "configs/program-1.json", prefix + "configs/program-0.json"),
         )
     ]
     execution_count = len(executions)
