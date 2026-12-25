@@ -267,7 +267,7 @@ PROJECT_CACHE_SUBDIR="{project_cache_subdir}"
 # The arguments are the programs, "--" and the compiler command. Each program gets a compiler
 # process of its own: one process for all of them keeps the types of every finished program in
 # memory until the last one is done. Programs come after the ones they reference, whose outputs
-# the compiler finds up to date.
+# the compiler finds up to date. The ./ keeps a path that starts with a hyphen from being an option.
 status=0
 while [ "$1" != "--" ]; do
     program="$1"
@@ -275,7 +275,7 @@ while [ "$1" != "--" ]; do
     (
         while [ "$1" != "--" ]; do shift; done
         shift
-        exec "$@" "$program"
+        exec "$@" "./$program"
     ) || status=$?
 done
 [ "$status" -eq 0 ] || exit "$status"
