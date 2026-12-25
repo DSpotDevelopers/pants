@@ -23,7 +23,7 @@ use protos::pb::build::bazel::remote::execution::v2::{Action, Command};
 use protos::pb::buildbarn::cas::UncachedActionResult;
 use protos::require_digest;
 use remote::remote_cache::RemoteCacheRunnerOptions;
-use store::{ImmutableInputs, RemoteProvider, RemoteStoreOptions, Store, StoreCliOpt};
+use store::{ImmutableInputs, RemoteProvider, RemoteStoreOptions, RunDir, Store, StoreCliOpt};
 use tokio::sync::RwLock;
 use workunit_store::{Level, WorkunitStore, in_workunit};
 
@@ -185,7 +185,7 @@ async fn main() -> Result<(), String> {
             .chain(request.argv.into_iter())
             .collect();
     }
-    let workdir = args.work_dir.unwrap_or_else(std::env::temp_dir);
+    let run_dir = RunDir::new(&args.work_dir.unwrap_or_else(std::env::temp_dir))?;
 
     let runner: Box<dyn process_execution::CommandRunner> = match args.server {
         Some(address) => {
@@ -258,12 +258,12 @@ async fn main() -> Result<(), String> {
             // This process is single-threaded and so doesn't suffer from the issues the sandboxer solves.
             None,
             executor,
-            workdir.clone(),
+            run_dir.path().to_owned(),
             NamedCaches::new_local(
                 args.named_cache_path
                     .unwrap_or_else(NamedCaches::default_local_path),
             ),
-            ImmutableInputs::new(store.clone(), &workdir).unwrap(),
+            ImmutableInputs::new(store.clone(), run_dir.path()).unwrap(),
             Arc::new(RwLock::new(())),
         )) as Box<dyn process_execution::CommandRunner>,
     };

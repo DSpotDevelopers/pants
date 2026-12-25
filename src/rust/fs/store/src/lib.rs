@@ -7,6 +7,10 @@ mod immutable_inputs;
 #[cfg(test)]
 mod immutable_inputs_tests;
 pub use crate::immutable_inputs::{ImmutableInputs, ImmutableMaterializer, WorkdirSymlink};
+mod run_dir;
+#[cfg(test)]
+mod run_dir_tests;
+pub use crate::run_dir::{RunDir, keep_in_run_dir};
 mod snapshot;
 pub use crate::snapshot::{OneOffStoreFileByDigest, Snapshot, StoreFileByDigest};
 mod snapshot_ops;

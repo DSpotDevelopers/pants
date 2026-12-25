@@ -163,6 +163,7 @@ fn native_engine(py: Python, m: &Bound<'_, PyModule>) -> PyO3Result<()> {
     m.add_function(wrap_pyfunction!(scheduler_live_items, m)?)?;
     m.add_function(wrap_pyfunction!(scheduler_create, m)?)?;
     m.add_function(wrap_pyfunction!(scheduler_shutdown, m)?)?;
+    m.add_function(wrap_pyfunction!(scheduler_remove_run_dir, m)?)?;
 
     m.add_function(wrap_pyfunction!(strongly_connected_components, m)?)?;
     m.add_function(wrap_pyfunction!(hash_prefix_zero_bits, m)?)?;
@@ -1215,6 +1216,12 @@ fn scheduler_shutdown(py: Python, py_scheduler: &Bound<'_, PyScheduler>, timeout
                 .block_on(core.shutdown(Duration::from_secs(timeout_secs)));
         })
     })
+}
+
+#[pyfunction]
+fn scheduler_remove_run_dir(py: Python, py_scheduler: &Bound<'_, PyScheduler>) {
+    let core = py_scheduler.borrow().0.core.clone();
+    py.detach(|| core.run_dir.remove());
 }
 
 #[pyfunction]

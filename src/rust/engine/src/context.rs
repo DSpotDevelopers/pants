@@ -29,7 +29,9 @@ use remote::remote_cache::{RemoteCacheRunnerOptions, RemoteCacheWarningsBehavior
 use remote::{self, remote_cache};
 use rule_graph::RuleGraph;
 use sandboxer::Sandboxer;
-use store::{self, ImmutableInputs, RemoteProvider, RemoteStoreOptions, Store, StoreCliOpt};
+use store::{
+    self, ImmutableInputs, RemoteProvider, RemoteStoreOptions, RunDir, Store, StoreCliOpt,
+};
 use task_executor::Executor;
 use tokio::sync::RwLock;
 use watch::{Invalidatable, InvalidateCaller, InvalidationWatcher};
@@ -88,7 +90,7 @@ pub struct Core {
     pub sessions: Sessions,
     pub named_caches: NamedCaches,
     pub immutable_inputs: ImmutableInputs,
-    pub local_execution_root_dir: PathBuf,
+    pub run_dir: RunDir,
 }
 
 #[derive(Clone, Debug)]
@@ -594,6 +596,9 @@ impl Core {
             || exec_strategy_opts.remote_cache_read
             || exec_strategy_opts.remote_cache_write;
 
+        let run_dir = RunDir::new(&local_execution_root_dir)?;
+        let local_execution_root_dir = run_dir.path();
+
         std::fs::create_dir_all(&local_store_options.store_dir).map_err(|e| {
             format!(
                 "Error making directory {:?}: {:?}",
@@ -604,7 +609,7 @@ impl Core {
         let full_store = Self::make_store(
             &executor,
             &local_store_options,
-            &local_execution_root_dir,
+            local_execution_root_dir,
             need_remote_store,
             &remoting_opts,
             tls_config.clone(),
@@ -697,7 +702,7 @@ impl Core {
             });
         let immutable_inputs = ImmutableInputs::new_with_materializer(
             store.clone(),
-            &local_execution_root_dir,
+            local_execution_root_dir,
             materializer,
         )?;
         let named_caches = NamedCaches::new_local(named_caches_dir);
@@ -708,7 +713,7 @@ impl Core {
             &executor,
             &local_cache,
             &build_root,
-            &local_execution_root_dir,
+            local_execution_root_dir,
             &immutable_inputs,
             &named_caches,
             remoting_opts.instance_name.clone(),
@@ -783,7 +788,7 @@ impl Core {
             sessions,
             named_caches,
             immutable_inputs,
-            local_execution_root_dir,
+            run_dir,
         })
     }
 

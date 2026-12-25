@@ -14,6 +14,8 @@ use tempfile::TempDir;
 
 use crate::{Store, StoreError};
 
+pub(crate) const IMMUTABLE_INPUTS_PREFIX: &str = "immutable_inputs";
+
 /// A symlink from a relative src to an absolute dst (outside of the workdir).
 #[derive(Debug)]
 pub struct WorkdirSymlink {
@@ -34,8 +36,8 @@ struct Inner {
     store: Store,
     // Writes each digest in another process when set; this process writes it otherwise.
     materializer: Option<ImmutableMaterializer>,
-    // The TempDir that digests are materialized in.
-    workdir: TempDir,
+    // The directory that digests are materialized in: removed with the base directory it is in (see `RunDir`).
+    workdir: PathBuf,
     // A map from Digest to the location it has been materialized at. The OnceCell allows
     // for cooperation between threads attempting to create Digests.
     contents: Mutex<HashMap<Digest, Arc<OnceCell<PathBuf>>>>,
@@ -60,11 +62,10 @@ impl ImmutableInputs {
         create_dir_all(base)
             .map_err(|e| format!("Failed to create base for immutable inputs: {e}"))?;
         let workdir = tempfile::Builder::new()
-            .prefix("immutable_inputs")
+            .prefix(IMMUTABLE_INPUTS_PREFIX)
             .tempdir_in(base)
-            .map_err(|e| {
-                format!("Failed to create temporary directory for immutable inputs: {e}")
-            })?;
+            .map_err(|e| format!("Failed to create temporary directory for immutable inputs: {e}"))?
+            .keep();
         Ok(Self(Arc::new(Inner {
             store,
             materializer,
@@ -74,7 +75,7 @@ impl ImmutableInputs {
     }
 
     pub fn workdir(&self) -> &Path {
-        self.0.workdir.path()
+        &self.0.workdir
     }
 
     /// Returns an absolute Path to immutably consume the given Digest from.
@@ -115,7 +116,7 @@ impl ImmutableInputs {
         // We take the final approach here currently (for simplicity's sake), but the advanced variant
         // of approach 2 might eventually be worthwhile.
         cell.get_or_try_init(async {
-            let chroot = TempDir::new_in(self.0.workdir.path()).map_err(|e| {
+            let chroot = TempDir::new_in(&self.0.workdir).map_err(|e| {
                 format!(
                     "Failed to create a temporary directory for materialization of immutable input \
             digest {digest:?}: {e}"
@@ -129,7 +130,7 @@ impl ImmutableInputs {
                 if let Some(tree) = directory_digest.tree {
                     self.0.store.record_digest_trie(tree, true).await?;
                 }
-                materializer(dest.clone(), self.0.workdir.path().to_path_buf(), persisted)
+                materializer(dest.clone(), self.0.workdir.clone(), persisted)
                     .await
                     .map_err(|e| {
                         format!(
@@ -142,7 +143,7 @@ impl ImmutableInputs {
                     .store
                     .materialize_directory(
                         dest.clone(),
-                        self.0.workdir.path(),
+                        &self.0.workdir,
                         directory_digest,
                         false,
                         &BTreeSet::new(),

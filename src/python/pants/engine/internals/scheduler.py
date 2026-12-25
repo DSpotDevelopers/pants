@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+import weakref
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -253,6 +254,9 @@ class Scheduler:
             exec_strategy_opts,
             ca_certs_path,
         )
+        # Every process ends its schedulers' run directories, however its run ends: when a scheduler is replaced, and at
+        # the latest when the interpreter exits, which drops no scheduler by itself.
+        weakref.finalize(self, native_engine.scheduler_remove_run_dir, self._py_scheduler)
 
         # If configured, visualize the rule graph before asserting that it is valid.
         if self._visualize_to_dir is not None:

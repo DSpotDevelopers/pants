@@ -22,14 +22,14 @@ use fs::{
 use futures::stream::{BoxStream, StreamExt, TryStreamExt};
 use futures::{FutureExt, TryFutureExt, try_join};
 use hashing::Digest;
-use log::{debug, info};
+use log::{debug, info, warn};
 use nails::execution::ExitCode;
 use sandboxer::Sandboxer;
 use serde::Serialize;
 use shell_quote::Bash;
 use store::{
     ImmutableInputs, OneOffStoreFileByDigest, Snapshot, SnapshotOps, Store, StoreError,
-    WorkdirSymlink,
+    WorkdirSymlink, keep_in_run_dir,
 };
 use task_executor::Executor;
 use tempfile::TempDir;
@@ -809,10 +809,13 @@ impl AsyncDropSandbox {
 
     ///
     /// Consume the `TempDir` without deleting directory on the filesystem, meaning that the
-    /// temporary directory will no longer be automatically deleted when dropped.
+    /// temporary directory will no longer be automatically deleted when dropped, nor with the run directory it is in.
     ///
     pub fn keep(&mut self, description: &str) {
         if let Some(workdir) = self.2.take() {
+            if let Err(e) = keep_in_run_dir(workdir.path()) {
+                warn!("Could not mark {} as kept: {e}", workdir.path().display());
+            }
             let preserved_path = workdir.keep();
             info!(
                 "Preserving local process execution dir {} for {}",

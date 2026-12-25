@@ -100,13 +100,13 @@ pub async fn interactive_process_inner(
 
     let mut tempdir = create_sandbox(
         context.core.executor.clone(),
-        &context.core.local_execution_root_dir,
+        context.core.run_dir.path(),
         "interactive process",
         keep_sandboxes,
     )?;
     prepare_workdir(
         tempdir.path().to_owned(),
-        &context.core.local_execution_root_dir,
+        context.core.run_dir.path(),
         &process,
         process.input_digests.inputs.clone(),
         &context.core.store(),
