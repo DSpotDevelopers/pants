@@ -115,7 +115,7 @@ def test_reference_discovery_selects_the_same_programs_in_one_process(project_ro
         check.TypeScriptPrograms(
             ("configs/program-0.json",),
             frozenset({prefix + "src/file-0.ts", prefix + "src/file-1.ts"}),
-            (prefix + "configs/program-0.json", prefix + "configs/program-1.json"),
+            (prefix + "configs/program-1.json", prefix + "configs/program-0.json"),
         )
     ]
     execution_count = len(executions)
@@ -184,6 +184,66 @@ def test_reference_discovery_retains_commented_arbitrary_references(comment: str
         runner.request(Snapshot, [discovery.input_digest]).files
     )
     assert "src/index.ts" in runner.request(Snapshot, [compilation.input_digest]).files
+
+
+@pytest.mark.parametrize("broken", [(), ("-library", "tests")])
+def test_each_program_compiles_in_its_own_process_after_its_references(
+    broken: tuple[str, ...],
+) -> None:
+    runner = _create_rule_runner("pnpm")
+    runner.set_options(
+        ["--nodejs-package-manager=pnpm", "--typescript-extra-build-args=['--verbose']"],
+        env_inherit={"PATH"},
+    )
+    basic = _load_project_test_files("basic_project")
+    files = {
+        "package.json": basic["basic_project/package.json"],
+        "pnpm-lock.yaml": basic["basic_project/pnpm-lock.yaml"],
+        "BUILD": "package_json(name='workspace')",
+        "tsconfig.json": json.dumps(
+            {"files": [], "references": [{"path": "tests"}, {"path": "app"}]}
+        ),
+    }
+    # The tests reference the library twice: directly, and through the app. A path that starts
+    # with a hyphen is still a program, never a compiler option.
+    references = {"-library": (), "app": ("-library",), "tests": ("-library", "app")}
+    for program, referenced in references.items():
+        value = "'text'" if program in broken else "1"
+        files[f"{program}/BUILD"] = "typescript_sources()"
+        files[f"{program}/index.ts"] = f"export const value: number = {value};"
+        files[f"{program}/tsconfig.json"] = json.dumps(
+            {
+                "compilerOptions": {"composite": True, "outDir": "dist", "rootDir": "."},
+                "files": ["index.ts"],
+                "references": [{"path": f"../{path}"} for path in referenced],
+            }
+        )
+    runner.write_files(files)
+    result = runner.request(
+        CheckResults,
+        [
+            TypeScriptCheckRequest(
+                TypeScriptCheckFieldSet.create(
+                    runner.get_target(Address(program, relative_file_path="index.ts"))
+                )
+                for program in ("tests", "app")
+            )
+        ],
+    ).results[0]
+    # The compiler opens every process with the list of its programs.
+    processes = result.stdout.split("Projects in this build:")[1:]
+    assert len(processes) == len(references), result.stdout + result.stderr
+    if broken:
+        assert result.exit_code != 0
+        for program in broken:
+            assert f"{program}/index.ts(1,14): error TS2322" in result.stdout
+    else:
+        assert result.exit_code == 0, result.stdout + result.stderr
+        # Each process compiles one program and reuses what the earlier ones wrote.
+        for program, output in zip(references, processes):
+            built = [line for line in output.splitlines() if "Building project '" in line]
+            assert len(built) == 1, output
+            assert f"{program}/tsconfig.json'" in built[0], output
 
 
 def test_discovery_does_not_snapshot_cyclic_installed_workspace_links() -> None:

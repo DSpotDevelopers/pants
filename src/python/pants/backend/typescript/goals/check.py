@@ -264,8 +264,21 @@ PROJECT_CACHE_SUBDIR="{project_cache_subdir}"
 # This could be improved by passing a list of tsconfig files, but that might be best done if/when we have a Target for tsconfig files.
 "$FIND_BIN" . -type f -name "tsconfig*.json" -exec "$TOUCH_BIN" -t 202001010000 {{}} +
 
-# Run tsc
-"$@"
+# The arguments are the programs, "--" and the compiler command. Each program gets a compiler
+# process of its own: one process for all of them keeps the types of every finished program in
+# memory until the last one is done. Programs come after the ones they reference, whose outputs
+# the compiler finds up to date. The ./ keeps a path that starts with a hyphen from being an option.
+status=0
+while [ "$1" != "--" ]; do
+    program="$1"
+    shift
+    (
+        while [ "$1" != "--" ]; do shift; done
+        shift
+        exec "$@" "./$program"
+    ) || status=$?
+done
+[ "$status" -eq 0 ] || exit "$status"
 
 # Update cache
 # Copy .tsbuildinfo files located at package root to cache
@@ -471,6 +484,7 @@ async def _hydrate_active_program_sources(
 class TypeScriptPrograms:
     config_paths: tuple[str, ...]
     source_files: frozenset[str]
+    # The selected programs with their reference closure, each after the programs it references.
     config_files: tuple[str, ...]
 
 
@@ -637,12 +651,18 @@ async def _select_tsconfig_programs(
 
     # Only selected programs and their declared reference closure contribute ambient assets.
     active: OrderedSet[str] = OrderedSet()
-    pending = list(selected)
-    while pending:
-        path = pending.pop(0)
-        if path not in active:
-            active.add(path)
-            pending.extend(references[path])
+    entered: set[str] = set()
+
+    def activate(path: str) -> None:
+        if path in entered:  # Already ordered, or a reference cycle, which the compiler reports.
+            return
+        entered.add(path)
+        for reference in references[path]:
+            activate(reference)
+        active.add(path)
+
+    for path in selected:
+        activate(path)
     return TypeScriptPrograms(
         tuple(os.path.relpath(path, project.root_dir or ".") for path in selected),
         frozenset(file for path in active for file in program_files[path]),
@@ -657,10 +677,11 @@ async def _prepare_tsc_build_process(
     package_output_dirs: tuple[str, ...],
     project_targets: list[Target],
     build_root: BuildRoot,
-    config_paths: tuple[str, ...],
+    selection: TypeScriptPrograms,
     project_resolve: ChosenNodeResolve,
 ) -> Process:
-    tsc_args = ("--build", *config_paths, *subsystem.extra_build_args)
+    tsc_args = ("--build", *subsystem.extra_build_args)
+    programs = (os.path.relpath(path, project.root_dir or ".") for path in selection.config_files)
     tsc_wrapper_filename = "__tsc_wrapper.sh"
     named_cache_local_dir = "typescript_cache"
     named_cache_sandbox_mount_dir = "._tsc_cache"
@@ -681,7 +702,7 @@ async def _prepare_tsc_build_process(
     tool_request = subsystem.request(
         args=tsc_args,
         input_digest=tool_input,
-        description=f"Type-check TypeScript programs {config_paths} ({len(project_targets)} selected targets)",
+        description=f"Type-check TypeScript programs {selection.config_paths} ({len(project_targets)} selected targets)",
         level=LogLevel.DEBUG,
         project_caches=FrozenDict({named_cache_local_dir: named_cache_sandbox_mount_dir}),
     )
@@ -695,7 +716,7 @@ async def _prepare_tsc_build_process(
 
     process_with_wrapper = replace(
         process,
-        argv=(f"./{tsc_wrapper_filename}",) + process.argv,
+        argv=(f"./{tsc_wrapper_filename}", *programs, "--", *process.argv),
         working_directory=project.root_dir,
         output_directories=package_output_dirs,
     )
@@ -845,7 +866,6 @@ async def _typecheck_single_project(
             ]
         )
     )
-    config_paths = selection.config_paths
     selected_addresses = {field_set.address for field_set in field_sets}
     selected_targets = [
         target for target in project_targets if target.address in selected_addresses
@@ -858,7 +878,7 @@ async def _typecheck_single_project(
         package_output_dirs,
         selected_targets,
         build_root,
-        config_paths,
+        selection,
         project_resolve,
     )
 
@@ -868,7 +888,7 @@ async def _typecheck_single_project(
 
     return CheckResult.from_fallible_process_result(
         result,
-        partition_description=f"TypeScript check on {config_paths} ({len(selected_targets)} selected targets)",
+        partition_description=f"TypeScript check on {selection.config_paths} ({len(selected_targets)} selected targets)",
         output_simplifier=global_options.output_simplifier(),
     )
 
