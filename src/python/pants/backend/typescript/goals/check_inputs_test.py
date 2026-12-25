@@ -186,7 +186,7 @@ def test_reference_discovery_retains_commented_arbitrary_references(comment: str
     assert "src/index.ts" in runner.request(Snapshot, [compilation.input_digest]).files
 
 
-@pytest.mark.parametrize("broken", [(), ("library", "tests")])
+@pytest.mark.parametrize("broken", [(), ("-library", "tests")])
 def test_each_program_compiles_in_its_own_process_after_its_references(
     broken: tuple[str, ...],
 ) -> None:
@@ -204,8 +204,9 @@ def test_each_program_compiles_in_its_own_process_after_its_references(
             {"files": [], "references": [{"path": "tests"}, {"path": "app"}]}
         ),
     }
-    # The tests reference the library twice: directly, and through the app.
-    references = {"library": (), "app": ("library",), "tests": ("library", "app")}
+    # The tests reference the library twice: directly, and through the app. A path that starts
+    # with a hyphen is still a program, never a compiler option.
+    references = {"-library": (), "app": ("-library",), "tests": ("-library", "app")}
     for program, referenced in references.items():
         value = "'text'" if program in broken else "1"
         files[f"{program}/BUILD"] = "typescript_sources()"
