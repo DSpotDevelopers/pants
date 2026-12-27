@@ -58,6 +58,7 @@ from pants.engine.target import (
     HydrateSourcesRequest,
     InferDependenciesRequest,
     InferredDependencies,
+    Target,
 )
 from pants.engine.unions import UnionRule
 from pants.util.docutil import doc_url
@@ -98,7 +99,11 @@ class StylesheetInferenceFieldSet(FieldSet):
     required_fields = (AssetSourceField, Dependencies)
 
     source: AssetSourceField
-    dependencies: Dependencies
+
+    @classmethod
+    def opt_out(cls, tgt: Target) -> bool:
+        source = tgt.get(AssetSourceField).value
+        return not (isinstance(source, str) and source.endswith(".css"))
 
 
 class InferStylesheetDependenciesRequest(InferDependenciesRequest):
@@ -284,9 +289,7 @@ async def infer_stylesheet_dependencies(
     nodejs_infer: NodeJSInfer,
 ) -> InferredDependencies:
     source = request.field_set.source
-    if not nodejs_infer.imports or not (
-        isinstance(source.value, str) and source.value.endswith(".css")
-    ):
+    if not nodejs_infer.imports:
         return InferredDependencies(())
     sources = await hydrate_sources(HydrateSourcesRequest(source), **implicitly())
     contents = await get_digest_contents(sources.snapshot.digest)

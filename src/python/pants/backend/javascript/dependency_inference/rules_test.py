@@ -1181,7 +1181,9 @@ def test_an_unowned_stylesheet_import_is_reported(rule_runner: RuleRunner) -> No
 
 
 @pytest.mark.parametrize("target_type", ["files", "resources"])
-def test_only_stylesheets_enter_stylesheet_inference(rule_runner: RuleRunner, target_type: str) -> None:
+def test_only_stylesheets_enter_stylesheet_inference(
+    rule_runner: RuleRunner, target_type: str
+) -> None:
     given_design_package_and_app(rule_runner, "")
     rule_runner.write_files(
         {
