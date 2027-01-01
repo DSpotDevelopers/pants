@@ -79,29 +79,39 @@ def reusable_rule_runner() -> RuleRunner:
     return _new_rule_runner()
 
 
+@pytest.fixture(scope="module")
+def reusable_workspace_rule_runner() -> RuleRunner:
+    return RuleRunner(
+        rules=[
+            *test.rules(),
+            get_filtered_environment,
+            QueryRule(TestResult, [JSTestRequest.Batch]),
+        ],
+        target_types=[
+            PackageJsonTarget,
+            TypeScriptTestsGeneratorTarget,
+            TypeScriptTestTarget,
+            LocalWorkspaceEnvironmentTarget,
+        ],
+        inherent_environment=EnvironmentName("workspace"),
+    )
+
+
 def _prepare_rule_runner(rule_runner: RuleRunner, package_manager: str) -> RuleRunner:
     # Keep downloaded tools and their materialized immutable inputs in one engine. Each case
     # still starts with an empty project and a new session, including after coverage options.
     removed = {""}
-    for name in (
-        "jest_project",
-        "mocha_project",
-        "project",
-        "BUILD",
-        "package.json",
-        "pnpm-lock.yaml",
-        "browser.test.js",
-    ):
-        project = Path(rule_runner.build_root, name)
-        if project.exists():
-            removed.add(name)
-            if project.is_dir():
-                removed.update(
-                    str(path.relative_to(rule_runner.build_root)) for path in project.rglob("*")
-                )
-                shutil.rmtree(project)
-            else:
-                project.unlink()
+    for path in Path(rule_runner.build_root).iterdir():
+        if path.name in ("BUILDROOT", Path(rule_runner.pants_workdir).name):
+            continue
+        removed.add(path.name)
+        if path.is_dir():
+            removed.update(
+                str(child.relative_to(rule_runner.build_root)) for child in path.rglob("*")
+            )
+            shutil.rmtree(path)
+        else:
+            path.unlink()
     rule_runner.scheduler.invalidate_files(removed)
     rule_runner.set_options(
         [
@@ -140,11 +150,15 @@ def test_reused_engine_starts_with_fresh_projects(reusable_rule_runner: RuleRunn
 
 
 @pytest.fixture
-def jest_dev_dependencies() -> dict[str, str]:
-    pkg = json.loads(
+def ts_jest_package_json() -> str:
+    # The package manager installs again for every different package.json, so the cases that
+    # compile with ts-jest share this one, and all others the test project's own.
+    package = json.loads(
         (Path(__file__).parent / "test_resources/jest_project/package.json").read_text()
     )
-    return cast(dict[str, str], pkg["devDependencies"])
+    package["scripts"] = {"test": "jest"}
+    package["jest"] = {"preset": "ts-jest", "globals": {"ts-jest": {"tsconfig": {"jsx": "react"}}}}
+    return json.dumps(package)
 
 
 def make_source_to_test(passing: bool = True):
@@ -159,34 +173,15 @@ def make_source_to_test(passing: bool = True):
     )
 
 
-def given_package_json(
-    *,
-    test_script: dict[str, str],
-    dev_dependencies: dict[str, str],
-    **kwargs,
-) -> str:
-    return json.dumps(
-        {
-            "name": "pkg",
-            "version": "0.0.1",
-            "type": "module",
-            "scripts": {**test_script},
-            "devDependencies": dev_dependencies,
-            "main": "./src/index.mjs",
-            **kwargs,
-        }
-    )
-
-
 @pytest.mark.platform_specific_behavior
 @pytest.mark.parametrize(
-    "test_script, package_json_target",
+    "expected_command, package_json_target",
     [
         pytest.param(
-            {"test": "NODE_OPTIONS=--experimental-vm-modules jest"}, "package_json()", id="default"
+            "NODE_OPTIONS=--experimental-vm-modules jest src/", "package_json()", id="default"
         ),
         pytest.param(
-            {"jest-test": "NODE_OPTIONS=--experimental-vm-modules jest"},
+            "NODE_OPTIONS=--experimental-vm-modules jest --ci src/",
             textwrap.dedent(
                 """\
                 package_json(scripts=[node_test_script(entry_point="jest-test")])
@@ -199,18 +194,13 @@ def given_package_json(
 @pytest.mark.parametrize("passing", [True, False])
 def test_jest_tests_are_successful(
     rule_runner: RuleRunner,
-    test_script: dict[str, str],
+    expected_command: str,
     package_json_target: str,
     passing: bool,
     package_manager: str,
-    jest_dev_dependencies: dict[str, str],
 ) -> None:
     test_files = load_js_test_project("jest_project", package_manager=package_manager)
     test_files["jest_project/BUILD"] = package_json_target
-    test_files["jest_project/package.json"] = given_package_json(
-        test_script=test_script,
-        dev_dependencies=jest_dev_dependencies,
-    )
     test_files["jest_project/src/index.mjs"] = make_source_to_test(passing)
 
     rule_runner.write_files(test_files)
@@ -220,6 +210,7 @@ def test_jest_tests_are_successful(
     )
     package = rule_runner.get_target(Address("jest_project", generated_name="pkg"))
     result = rule_runner.request(TestResult, [given_request_for(tgt, package=package)])
+    assert expected_command.encode() in result.stdout_bytes
     if passing:
         assert b"Test Suites: 1 passed, 1 total" in result.stderr_bytes
         assert result.exit_code == 0
@@ -269,16 +260,8 @@ def test_batched_jest_tests_are_successful(
 def test_jest_tests_import_typescript_file(
     rule_runner: RuleRunner,
     package_manager: str,
-    jest_dev_dependencies: dict[str, str],
 ) -> None:
     test_files = load_js_test_project("jest_project", package_manager=package_manager)
-    test_files["jest_project/package.json"] = given_package_json(
-        test_script={"test": "NODE_OPTIONS=--experimental-vm-modules jest"},
-        dev_dependencies=jest_dev_dependencies,
-        jest={
-            "extensionsToTreatAsEsm": [".ts"],
-        },
-    )
     test_files["jest_project/src/BUILD"] = "typescript_sources()"
     test_files["jest_project/src/index.ts"] = make_source_to_test()
     test_files["jest_project/src/tests/BUILD"] = (
@@ -472,22 +455,10 @@ def test_test_reports_preserve_nested_outputs(
         assert result.xml_results is None
 
 
-def test_workspace_tests_run_only_selected_files_and_refresh_between_sessions() -> None:
-    runner = RuleRunner(
-        rules=[
-            *test.rules(),
-            get_filtered_environment,
-            QueryRule(TestResult, [JSTestRequest.Batch]),
-        ],
-        target_types=[
-            PackageJsonTarget,
-            TypeScriptTestsGeneratorTarget,
-            TypeScriptTestTarget,
-            LocalWorkspaceEnvironmentTarget,
-        ],
-        inherent_environment=EnvironmentName("workspace"),
-        isolated_local_store=True,
-    )
+def test_workspace_tests_run_only_selected_files_and_refresh_between_sessions(
+    reusable_workspace_rule_runner: RuleRunner,
+) -> None:
+    runner = _prepare_rule_runner(reusable_workspace_rule_runner, "pnpm")
     options = [
         "--nodejs-package-manager=pnpm",
         "--nodejs-package-managers={'pnpm': '9.15.4'}",
@@ -533,24 +504,12 @@ def test_workspace_tests_run_only_selected_files_and_refresh_between_sessions() 
     assert second.exit_code == 1, "workspace results must not be reused across sessions"
 
 
-def test_workspace_tests_install_their_package_in_every_session() -> None:
+def test_workspace_tests_install_their_package_in_every_session(
+    reusable_workspace_rule_runner: RuleRunner,
+) -> None:
     # In a workspace environment the install's result is its node_modules in the checkout, not a digest the test
     # reads: a new checkout under a warm process cache must still get them installed.
-    runner = RuleRunner(
-        rules=[
-            *test.rules(),
-            get_filtered_environment,
-            QueryRule(TestResult, [JSTestRequest.Batch]),
-        ],
-        target_types=[
-            PackageJsonTarget,
-            TypeScriptTestsGeneratorTarget,
-            TypeScriptTestTarget,
-            LocalWorkspaceEnvironmentTarget,
-        ],
-        inherent_environment=EnvironmentName("workspace"),
-        isolated_local_store=True,
-    )
+    runner = _prepare_rule_runner(reusable_workspace_rule_runner, "pnpm")
     options = [
         "--nodejs-package-manager=pnpm",
         "--nodejs-package-managers={'pnpm': '9.15.4'}",
@@ -603,16 +562,10 @@ def test_workspace_tests_install_their_package_in_every_session() -> None:
 def test_typescript_test_files(
     rule_runner: RuleRunner,
     package_manager: str,
-    jest_dev_dependencies: dict[str, str],
+    ts_jest_package_json: str,
 ) -> None:
     test_files = load_js_test_project("jest_project", package_manager=package_manager)
-    test_files["jest_project/package.json"] = given_package_json(
-        test_script={"test": "jest"},
-        dev_dependencies=jest_dev_dependencies,
-        jest={
-            "preset": "ts-jest",
-        },
-    )
+    test_files["jest_project/package.json"] = ts_jest_package_json
     test_files["jest_project/src/BUILD"] = "typescript_sources()"
     test_files["jest_project/src/index.ts"] = textwrap.dedent(
         """\
@@ -646,14 +599,10 @@ def test_typescript_test_files(
 def test_tsx_test_files(
     rule_runner: RuleRunner,
     package_manager: str,
-    jest_dev_dependencies: dict[str, str],
+    ts_jest_package_json: str,
 ) -> None:
     test_files = load_js_test_project("jest_project", package_manager=package_manager)
-    test_files["jest_project/package.json"] = given_package_json(
-        test_script={"test": "jest"},
-        dev_dependencies=jest_dev_dependencies,
-        jest={"preset": "ts-jest", "globals": {"ts-jest": {"tsconfig": {"jsx": "react"}}}},
-    )
+    test_files["jest_project/package.json"] = ts_jest_package_json
     test_files["jest_project/tsconfig.json"] = json.dumps({"compilerOptions": {"jsx": "react"}})
     test_files["jest_project/src/BUILD"] = "tsx_sources()"
     test_files["jest_project/src/index.tsx"] = textwrap.dedent(
