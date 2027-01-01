@@ -13,6 +13,7 @@ from pants_release.generate_github_workflows import (
     PYTHON_VERSIONS_PER_PLATFORM,
     Platform,
     install_jdk,
+    install_protoc,
 )
 
 
@@ -25,6 +26,19 @@ def test_tests_job_installs_upstreams_jdk() -> None:
     assert install_jdk() in steps_of_the_tests_job()
 
 
+def test_every_protoc_step_is_upstreams() -> None:
+    # Upstream's step signs in with the job's own token. Without it the step shares the machine's
+    # anonymous GitHub allowance, and the build fails once that is used up.
+    steps = [
+        step
+        for name in ("dspot-pants.yaml", "dspot-pants-nightly.yaml")
+        for job in yaml.safe_load(Path(".github/workflows", name).read_text())["jobs"].values()
+        for step in job["steps"]
+        if "setup-protoc@" in step.get("uses", "")
+    ]
+    assert steps == [install_protoc()] * 3
+
+
 def test_tests_job_runs_only_the_qualified_selection() -> None:
     steps = steps_of_the_tests_job()
     select = 'dspot_qualified_selection.py "$BASE" > "$RUNNER_TEMP/qualified.txt"'
@@ -35,6 +49,13 @@ def test_tests_job_runs_only_the_qualified_selection() -> None:
         assert selection < i
         assert './pants --spec-files="$RUNNER_TEMP/qualified.txt"' in run
         assert "--changed-since" not in run, "both consumers use the same qualified selection"
+
+
+def test_a_skipped_test_fails_the_job() -> None:
+    # pants.toml's `--noskip` does that. A list without `+` in the environment replaces it: a suite
+    # whose tool is missing then skips, and the job is green.
+    (tests,) = [s for s in steps_of_the_tests_job() if "PANTS_PYTEST_ARGS" in s.get("env", {})]
+    assert tests["env"]["PANTS_PYTEST_ARGS"].startswith("+[")
 
 
 def test_tests_job_installs_upstreams_test_interpreters() -> None:
@@ -69,7 +90,7 @@ def test_tests_job_restores_and_saves_its_pants_cache() -> None:
     assert env["XDG_CACHE_HOME"] == "${{ github.workspace }}/.pants.d/qualification-cache"
     assert "XDG_CACHE_HOME" in env["PANTS_TEST_EXTRA_ENV_VARS"]
     assert "HERMETIC_ENV" in env["PANTS_TEST_EXTRA_ENV_VARS"]
-    assert env["HERMETIC_ENV"] == "XDG_CACHE_HOME"
+    assert "XDG_CACHE_HOME" in env["HERMETIC_ENV"].split(",")
     assert env["PANTS_PANTSD"] == "false"
 
     steps = job["steps"]
@@ -116,8 +137,6 @@ def test_every_shard_can_publish_a_distinct_cache_generation() -> None:
     job = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())["jobs"]["tests"]
     restore = next(s for s in job["steps"] if s.get("id") == "qualification-cache")
     key = restore["with"]["key"]
-    keys = {
-        key.replace("${{ matrix.shard }}", str(shard))
-        for shard in job["strategy"]["matrix"]["shard"]
-    }
-    assert len(keys) == 8, "an immutable cache key must not discard later shards' warmed inputs"
+    assert key.endswith("-${{ strategy.job-index }}"), (
+        "an immutable cache key must not discard later parts' warmed inputs"
+    )

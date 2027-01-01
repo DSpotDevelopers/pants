@@ -11,6 +11,7 @@ resources(name="complete_platform_faas-test", sources=["complete_platform_faas-t
 resource(name="complete_platform_pex_test", source="complete_platform_pex_test.json")
 python_tests(
     name="tests",
+    sources=["*_test.py", "!uv_test.py"],
     overrides={
         "local_dists_test.py": {"timeout": 120},
         "pex_from_targets_test.py": {"timeout": 200},
@@ -21,3 +22,5 @@ python_tests(
         "faas_test.py": {"dependencies": [":complete_platform_faas-test"]},
     },
 )
+
+python_tests(name="docker_tests", sources=["uv_test.py"], tags=["docker"])

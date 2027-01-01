@@ -7,6 +7,7 @@ python_sources(
 
 python_tests(
     name="tests",
+    sources=["*_test.py", "!docker_test.py", "!platform_rules_test.py"],
     timeout=90,
     overrides={
         "engine_test.py": {"dependencies": ["//BUILD_ROOT:files"]},
@@ -17,7 +18,6 @@ python_tests(
             ],
             "timeout": 180,
         },
-        "platform_rules_test.py": {"tags": ["platform_specific_behavior"], "timeout": 120},
         "remote_cache_integration_test.py": {
             "dependencies": ["testprojects/src/jvm:lib_directory"],
         },
@@ -26,6 +26,19 @@ python_tests(
                 "testprojects/src/python:hello_directory",
             ],
             "timeout": 180,
+        },
+    },
+)
+
+python_tests(
+    name="docker_tests",
+    sources=["docker_test.py", "platform_rules_test.py"],
+    tags=["docker"],
+    timeout=90,
+    overrides={
+        "platform_rules_test.py": {
+            "tags": ["docker", "platform_specific_behavior"],
+            "timeout": 120,
         },
     },
 )
