@@ -146,6 +146,7 @@ jobs:
         uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
         with:
           version: 23.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       # The source's own script builds the release (its natives linked against the glibc 2.28 floor, then checked), so
       # a pull request that changes how the release is built proves it in its own run.
       - name: Build the release from the checked source
@@ -227,6 +228,7 @@ jobs:
         uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
         with:
           version: 23.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Take the build job's release
         env:
           EXPECTED_HEAD: ${{ needs.source.outputs.head }}

@@ -13,6 +13,7 @@ from pants_release.generate_github_workflows import (
     PYTHON_VERSIONS_PER_PLATFORM,
     Platform,
     install_jdk,
+    install_protoc,
 )
 
 
@@ -23,6 +24,19 @@ def steps_of_the_tests_job() -> list[dict]:
 
 def test_tests_job_installs_upstreams_jdk() -> None:
     assert install_jdk() in steps_of_the_tests_job()
+
+
+def test_every_protoc_step_is_upstreams() -> None:
+    # Upstream's step signs in with the job's own token. Without it the step shares the machine's
+    # anonymous GitHub allowance, and the build fails once that is used up.
+    steps = [
+        step
+        for name in ("dspot-pants.yaml", "dspot-pants-nightly.yaml")
+        for job in yaml.safe_load(Path(".github/workflows", name).read_text())["jobs"].values()
+        for step in job["steps"]
+        if "setup-protoc@" in step.get("uses", "")
+    ]
+    assert steps == [install_protoc()] * 3
 
 
 def test_tests_job_runs_only_the_qualified_selection() -> None:
