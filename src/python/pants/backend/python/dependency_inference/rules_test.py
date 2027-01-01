@@ -15,7 +15,6 @@ from pants.backend.python.dependency_inference.parse_python_dependencies import 
     ParsedPythonImports,
 )
 from pants.backend.python.dependency_inference.rules import (
-    AmbiguousDependencyError,
     ConftestDependenciesInferenceFieldSet,
     ImportOwnerStatus,
     ImportResolveResult,
@@ -33,7 +32,6 @@ from pants.backend.python.dependency_inference.rules import (
     infer_python_init_dependencies,
 )
 from pants.backend.python.dependency_inference.subsystem import (
-    AmbiguityBehavior,
     InitFilesInference,
     PythonInferSubsystem,
 )
@@ -49,6 +47,10 @@ from pants.backend.python.target_types import (
 from pants.backend.python.util_rules import ancestor_files
 from pants.core.target_types import FilesGeneratorTarget, ResourcesGeneratorTarget
 from pants.core.target_types import rules as core_target_types_rules
+from pants.core.util_rules.ambiguous_dependency_behavior import (
+    AmbiguityBehavior,
+    AmbiguousDependencyError,
+)
 from pants.core.util_rules.unowned_dependency_behavior import (
     UnownedDependencyError,
     UnownedDependencyUsage,

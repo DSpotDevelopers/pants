@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from enum import Enum
 
+from pants.core.util_rules.ambiguous_dependency_behavior import AmbiguityBehavior
 from pants.core.util_rules.unowned_dependency_behavior import UnownedDependencyUsageOption
 from pants.option.option_types import BoolOption, EnumOption, IntOption, StrListOption
 from pants.option.subsystem import Subsystem
@@ -25,13 +26,6 @@ class AmbiguityResolution(Enum):
 
     none = "none"
     by_source_root = "by_source_root"
-
-
-class AmbiguityBehavior(Enum):
-    """What to do when more than one target owns an inferred import or asset and none is chosen."""
-
-    warning = "warning"
-    error = "error"
 
 
 class PythonInferSubsystem(Subsystem):

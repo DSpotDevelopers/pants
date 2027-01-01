@@ -3,8 +3,9 @@
 
 from __future__ import annotations
 
+from pants.core.util_rules.ambiguous_dependency_behavior import AmbiguityBehavior
 from pants.core.util_rules.search_paths import ExecutableSearchPathsOptionMixin
-from pants.option.option_types import BoolOption
+from pants.option.option_types import BoolOption, EnumOption
 from pants.option.subsystem import Subsystem
 from pants.util.strutil import softwrap
 
@@ -16,6 +17,21 @@ class ShellSetup(Subsystem):
     dependency_inference = BoolOption(
         default=True,
         help="Infer Shell dependencies on other Shell files by analyzing `source` statements.",
+        advanced=True,
+    )
+    ambiguity_behavior = EnumOption(
+        default=AmbiguityBehavior.warning,
+        help=softwrap(
+            f"""
+            What to do when more than one target owns a file that a `source` statement names, and
+            the target's `dependencies` choose none of them.
+
+            `{AmbiguityBehavior.warning.value}`: log a warning and infer no dependency, as Pants
+            always has. No visibility rule then judges the link.
+
+            `{AmbiguityBehavior.error.value}`: fail, naming each such file and its owners.
+            """
+        ),
         advanced=True,
     )
     tailor_sources = BoolOption(

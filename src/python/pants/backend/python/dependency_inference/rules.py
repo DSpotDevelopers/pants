@@ -31,7 +31,6 @@ from pants.backend.python.dependency_inference.parse_python_dependencies import 
     parse_python_dependencies as parse_python_dependencies_get,
 )
 from pants.backend.python.dependency_inference.subsystem import (
-    AmbiguityBehavior,
     AmbiguityResolution,
     InitFilesInference,
     PythonInferSubsystem,
@@ -50,6 +49,10 @@ from pants.base.glob_match_error_behavior import GlobMatchErrorBehavior
 from pants.core import target_types
 from pants.core.target_types import AllAssetTargetsByPath, map_assets_by_path
 from pants.core.util_rules import stripped_source_files
+from pants.core.util_rules.ambiguous_dependency_behavior import (
+    handle_ambiguous_dependencies,
+    remaining_ambiguous_owners,
+)
 from pants.core.util_rules.source_files import SourceFilesRequest, determine_source_files
 from pants.core.util_rules.unowned_dependency_behavior import (
     UnownedDependencyError,
@@ -104,19 +107,6 @@ class InferPythonImportDependencies(InferDependenciesRequest):
     infer_from = PythonImportDependenciesInferenceFieldSet
 
 
-def _ambiguous_owners(
-    explicitly_provided_deps: ExplicitlyProvidedDependencies, addresses: Iterable[Address]
-) -> tuple[Address, ...]:
-    """The owners Pants warns of as ambiguous: none when the target's `dependencies` include one of
-    them, or when its `!` ignores leave at most one."""
-    if not addresses or explicitly_provided_deps.any_are_covered_by_includes(addresses):
-        return ()
-    remaining = explicitly_provided_deps.remaining_after_disambiguation(
-        addresses, owners_must_be_ancestors=False
-    )
-    return tuple(sorted(remaining)) if len(remaining) > 1 else ()
-
-
 def _get_inferred_asset_deps(
     address: Address,
     request_file_path: str,
@@ -161,7 +151,7 @@ def _get_inferred_asset_deps(
             else:
                 return ImportResolveResult(
                     ImportOwnerStatus.ambiguous,
-                    ambiguous_owners=_ambiguous_owners(
+                    ambiguous_owners=remaining_ambiguous_owners(
                         explicitly_provided_deps, possible_addresses
                     ),
                 )
@@ -207,7 +197,7 @@ def _get_imports_info(
         maybe_disambiguated = explicitly_provided_deps.disambiguated(owners.ambiguous)
         if maybe_disambiguated:
             return ImportResolveResult(ImportOwnerStatus.disambiguated, (maybe_disambiguated,))
-        ambiguous_owners = _ambiguous_owners(explicitly_provided_deps, owners.ambiguous)
+        ambiguous_owners = remaining_ambiguous_owners(explicitly_provided_deps, owners.ambiguous)
         if import_name.split(".")[0] in DEFAULT_UNOWNED_DEPENDENCIES:
             return ImportResolveResult(
                 ImportOwnerStatus.unownable, ambiguous_owners=ambiguous_owners
@@ -399,42 +389,6 @@ async def _handle_unowned_imports(
         raise UnownedDependencyError(msg)
 
 
-class AmbiguousDependencyError(Exception):
-    """More than one target owns an import or asset Pants infers, and none was chosen."""
-
-
-def _handle_ambiguous_dependencies(
-    address: Address,
-    ambiguity_behavior: AmbiguityBehavior,
-    *results: dict[str, ImportResolveResult],
-) -> None:
-    ambiguous = sorted(
-        (name, result.ambiguous_owners)
-        for resolved in results
-        for name, result in resolved.items()
-        if result.ambiguous_owners
-    )
-    if not ambiguous or ambiguity_behavior is AmbiguityBehavior.warning:
-        return
-    lines = [
-        f"{name}: {', '.join(sorted(str(owner) for owner in owners))}" for name, owners in ambiguous
-    ]
-    raise AmbiguousDependencyError(
-        softwrap(
-            f"""
-            More than one target owns these imports or assets of the target {address}, so Pants
-            cannot infer which to use:
-
-            {bullet_list(lines)}
-
-            Give each file one owning target, or name the one to use in the target's
-            `dependencies` and ignore the others with `!`. `[python-infer].ambiguity_behavior =
-            "warning"` only warns.
-            """
-        )
-    )
-
-
 async def _exec_parse_deps(
     field_set: PythonImportDependenciesInferenceFieldSet,
     python_setup: PythonSetup,
@@ -552,11 +506,15 @@ async def infer_python_dependencies_via_source(
 
     inferred_deps = import_deps | asset_deps
 
-    _handle_ambiguous_dependencies(
+    handle_ambiguous_dependencies(
         request.field_set.address,
         python_infer_subsystem.ambiguity_behavior,
-        resolved_dependencies.resolve_results,
-        resolved_dependencies.assets,
+        (
+            (name, result.ambiguous_owners)
+            for results in (resolved_dependencies.resolve_results, resolved_dependencies.assets)
+            for name, result in results.items()
+        ),
+        option="[python-infer].ambiguity_behavior",
     )
     await _handle_unowned_imports(
         request.field_set.address,
