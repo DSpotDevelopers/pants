@@ -12,7 +12,7 @@ from pants.backend.visibility.lint import EnforceVisibilityRules, VisibilityFiel
 from pants.backend.visibility.lint import rules as lint_rules
 from pants.backend.visibility.rules import rules as visibility_rules
 from pants.core.goals.lint import Lint, LintResult
-from pants.core.target_types import GenericTarget
+from pants.core.target_types import FilesGeneratorTarget, GenericTarget
 from pants.core.util_rules.partitions import _EmptyMetadata
 from pants.engine.addresses import Address, Addresses
 from pants.engine.internals.dep_rules import DependencyRuleActionDeniedError
@@ -29,7 +29,7 @@ def rule_runner() -> RuleRunner:
             QueryRule(LintResult, (EnforceVisibilityRules.Batch,)),
             QueryRule(Addresses, (DependenciesRequest,)),
         ],
-        target_types=[GenericTarget, ShellCommandTestTarget],
+        target_types=[FilesGeneratorTarget, GenericTarget, ShellCommandTestTarget],
     )
     rule_runner.write_files(
         {
@@ -170,6 +170,13 @@ def test_lint_refuses_a_forbidden_link_of_a_shell_test(rule_runner: RuleRunner, 
             """
         ).strip()
     )
+
+
+def test_lint_leaves_out_a_target_without_links_of_its_own(rule_runner: RuleRunner) -> None:
+    # The generator hands its `dependencies` to the targets it makes, and those are judged.
+    rule_runner.write_files({"app/BUILD": "files(name='gen', sources=['*.txt'])", "app/a.txt": ""})
+    tgt = rule_runner.get_target(Address("app", target_name="gen"))
+    assert not VisibilityFieldSet.is_applicable(tgt)
 
 
 def test_other_goals_refuse_a_forbidden_link_of_a_shell_test(rule_runner: RuleRunner) -> None:

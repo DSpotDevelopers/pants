@@ -17,6 +17,8 @@ from pants.engine.target import (
     Dependencies,
     DependenciesRuleApplicationRequest,
     FieldSet,
+    SpecialCasedDependencies,
+    Target,
     ValidatedDependencies,
     ValidateDependenciesRequest,
 )
@@ -28,7 +30,20 @@ class BuildFileVisibilityImplementationRequest(BuildFileDependencyRulesImplement
 
 
 class VisibilityValidateFieldSet(FieldSet):
-    required_fields = (Dependencies,)
+    """Every target that can link to another one.
+
+    Links do not only stand in a `dependencies` field. A `test_shell_command` has none, and links
+    through `execution_dependencies` and `runnable_dependencies`.
+    """
+
+    required_fields = ()
+
+    @classmethod
+    def opt_out(cls, tgt: Target) -> bool:
+        return not any(
+            isinstance(field, (Dependencies, SpecialCasedDependencies))
+            for field in tgt.field_values.values()
+        )
 
 
 class VisibilityValidateDependenciesRequest(ValidateDependenciesRequest):
