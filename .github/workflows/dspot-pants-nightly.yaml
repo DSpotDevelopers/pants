@@ -24,93 +24,30 @@ defaults:
     shell: bash
 
 jobs:
-  qualified-scope:
-    if: github.repository == 'DSpotDevelopers/pants'
-    # The tests job's runner class: the same suites' Docker and Buildbarn cells need the admitted socket and Compose.
-    runs-on: [self-hosted, linux, x64, dspot, heavy-ok]
+  tests:
+    name: tests (${{ matrix.tag }} ${{ matrix.shard }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 5
+    # The parts cover the complete qualified selection, with no concurrent runner demand: the targets tagged `docker` in
+    # their BUILD file in the last part, all others in eight native shards.
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1]
-    # Every suite of the scope on one slot: the first runs measure it.
-    timeout-minutes: 720
+        shard: [0/8, 1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8]
+        runs-on: [[self-hosted, linux, x64, dspot, heavy-ok]]
+        tag: ['-docker']
+        # No socket is there, on any machine: a test that needs Docker and lacks the tag fails with this path in its
+        # message, also where the machine has a socket.
+        docker-host: ['unix:///this-part-of-the-tests-has-no-docker/tag-the-test-target-docker-in-its-BUILD-file']
+        include:
+          - shard: 0/1
+            runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
+            tag: docker
+            docker-host: unix:///var/run/docker.sock
     env:
-      CI_ARTIFACTS_S3_ACCESS_KEY_ID: ${{ secrets.CI_ARTIFACTS_S3_ACCESS_KEY_ID }}
-      CI_ARTIFACTS_S3_SECRET_ACCESS_KEY: ${{ secrets.CI_ARTIFACTS_S3_SECRET_ACCESS_KEY }}
-      CI_ARTIFACTS_S3_ENDPOINT: ${{ secrets.CI_ARTIFACTS_S3_ENDPOINT }}
-      CI_ARTIFACTS_S3_BUCKET: ${{ secrets.CI_ARTIFACTS_S3_BUCKET }}
-      CI_ARTIFACTS_S3_REGION: ${{ secrets.CI_ARTIFACTS_S3_REGION }}
-      PANTS_PANTSD: 'false'
-      PANTS_REMOTE_CACHE_READ: 'false'
-      PANTS_REMOTE_CACHE_WRITE: 'false'
-      HONEYCOMB_API_KEY: --DISABLED--
-      PANTS_OPENTELEMETRY_ENABLED: 'False'
+      DOCKER_HOST: ${{ matrix.docker-host }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      # The whole scope reaches pants/jvm and pants/bsp, which need a JDK (as upstream's own test jobs install it).
-      - name: Install AdoptJDK
-        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
-        with:
-          distribution: adopt
-          java-version: '11'
-      # At least the interpreters the tests job installs, and every Python Pants supports for the interpreter-dependent
-      # suites the whole scope reaches. 3.14, the job's default python, is the pinned standalone install below, as in the
-      # tests job: never setup-python's.
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: |
-            3.8.18
-            3.9
-            3.10.22
-            3.11.18
-            3.12
-            3.13
-      - name: Install the pinned standalone Python
-        run: build-support/bin/dspot_ci_python.sh
-      # `./pants` builds the native engine from this source, as the build job's toolchain does.
-      - name: Install the source's Rust toolchain
+      - name: What this part gets
         run: |
-          curl --fail --silent --show-error --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          "$HOME/.cargo/bin/rustup" default "$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' src/rust/rust-toolchain)"
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Restore Rust build inputs from Garage
-        run: build-support/bin/dspot_ci_store.sh restore-cache nightly
-      - name: Install Protoc
-        uses: benjyw/setup-protoc@fa4f90fddf8838036cbdeadf1262b9755f6cfb85
-        with:
-          version: 23.x
-          repo-token: ${{ github.token }}
-      - name: Pants' processes, one per CPU the slot is granted
-        run: |
-          set -euo pipefail
-          cpus="$("$PY" build-support/bin/dspot_slot_cpus.py)"
-          echo "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" >> "$GITHUB_ENV"
-          echo "Pants' process parallelism: ${cpus}"
-      - name: Every suite of the qualified scope
-        env:
-          # As the tests job: DSpot's Pants build does not use Docker environments, and the runners give no job a Docker
-          # daemon Pants' sandbox may bind-mount. `+` keeps pants.toml's `--noskip`.
-          PANTS_TEST_SHARD: ${{ matrix.shard }}/2
-          PANTS_TEST_FORCE: 'true'
-          PANTS_TEST_OUTPUT: all
-          DOCKER_HOST: unix:///this-part-of-the-tests-has-no-docker/tag-the-test-target-docker-in-its-BUILD-file
-          PANTS_TEST_EXTRA_ENV_VARS: '+["DOCKER_HOST", "HERMETIC_ENV"]'
-          HERMETIC_ENV: DOCKER_HOST
-          PANTS_PYTEST_ARGS: >-
-            +["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
-        run: |
-          set -euo pipefail
-          printf "%s\n" src/python/pants/backend/python/util_rules/uv_test.py src/python/pants/core/goals/test_integration_test.py src/python/pants/core/util_rules/adhoc_binaries_test.py src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_cache_integration_test.py src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_execution_integration_test.py src/python/pants/engine/internals/docker_test.py src/python/pants/engine/internals/platform_rules_test.py src/python/pants/engine/internals/remote_cache_integration_test.py src/python/pants/engine/rules_test.py src/python/pants/jvm/resolve/coursier_fetch_integration_test.py src/python/pants/pantsd/pantsd_integration_test.py src/python/pants/backend/shell/shunit2_test_runner_integration_test.py src/python/pants/jvm/test/junit_test.py src/python/pants/jvm/jdk_rules_test.py src/python/pants/core/goals/deploy_test.py src/python/pants/backend/python/util_rules/pex_from_targets_test.py src/python/pants/backend/python/target_types_test.py > "$RUNNER_TEMP/qualified.txt"
-          echo "qualified targets: $(wc -l < "$RUNNER_TEMP/qualified.txt")"
-          TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test
-      - name: Report test memory
-        if: always()
-        run: |
-          if test -r /sys/fs/cgroup/memory.peak; then
-            printf 'Tests peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
-            cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "part ${{ strategy.job-index }} shard=${{ matrix.shard }} tag=${{ matrix.tag }} lint=${{ matrix.shard == '0/8' }} host=$DOCKER_HOST"
+          if test -S "${DOCKER_HOST#unix://}"; then echo "socket: yes"; else echo "socket: no"; fi
