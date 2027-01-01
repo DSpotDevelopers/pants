@@ -89,21 +89,24 @@ jobs:
           cpus="$("$PY" build-support/bin/dspot_slot_cpus.py)"
           echo "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" >> "$GITHUB_ENV"
           echo "Pants' process parallelism: ${cpus}"
-      - name: The JavaScript suite, with its own empty caches
+      - name: The JavaScript suite before and after the repair, each with its own empty caches
         run: |
           set -euo pipefail
-          suite=src/python/pants/backend/javascript/goals/test_integration_test.py
-          export CACHE="$RUNNER_TEMP/suite-cache"
-          mkdir -p "$CACHE"
-          for i in 1 2 3; do curl -sS -o /dev/null -w 'registry %{http_code} connect=%{time_connect} total=%{time_total}\n' https://registry.npmjs.org/jest/-/jest-30.2.0.tgz; done
-          curl -sS -o /dev/null -w 'node %{http_code} total=%{time_total} bytes/s=%{speed_download}\n' https://nodejs.org/dist/v24.10.0/node-v24.10.0-linux-x64.tar.xz
-          uptime
-          TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          status=0
-          time PANTS_TEST_EXTRA_ENV_VARS="+['XDG_CACHE_HOME=$CACHE']" PANTS_PYTEST_ARGS='+["--durations=0", "--durations-min=0.5", "-s"]' ./pants test --output=all --timeout-default=60 "$suite" || status=$?
-          uptime
-          "$PY" -I build-support/bin/npm_log_times.py "$CACHE/pants/named_caches/npm/_logs"
-          exit "$status"
+          goals=src/python/pants/backend/javascript/goals
+          git fetch -q --depth=1 origin e0ca5fb9e446fd75720f1c77c83c6704315458da 82ea5d2ec534d5d4b941024f57d621047a865581
+          measure() {
+            git checkout -q "$2" -- "$goals"
+            export CACHE="$RUNNER_TEMP/cache-$1"
+            mkdir -p "$CACHE"
+            uptime
+            TIMEFORMAT="suite $1 elapsed=%R user=%U system=%S seconds"
+            status=0
+            time PANTS_TEST_EXTRA_ENV_VARS="+['XDG_CACHE_HOME=$CACHE']" PANTS_PYTEST_ARGS='+["--durations=12"]' ./pants test --force --output=all "$goals/test_integration_test.py" || status=$?
+            echo "suite $1 exit $status; installs by npm: $(grep -l 'title npm clean-install' "$CACHE"/pants/named_caches/npm/_logs/*.log | wc -l)"
+          }
+          old() { measure "$1" e0ca5fb9e446fd75720f1c77c83c6704315458da; }
+          new() { measure "$1" 82ea5d2ec534d5d4b941024f57d621047a865581; }
+          if [ "${{ matrix.copy }}" = 1 ]; then old old1; new new1; old old2; new new2; else new new1; old old1; new new2; old old2; fi
       - name: Report test memory
         if: always()
         run: |
