@@ -1072,6 +1072,151 @@ def test_owners_literal_and_glob_patterns(
     )
 
 
+def test_owners_prepare_each_folder_once(
+    owners_rule_runner: RuleRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hashed = 0
+
+    def counted_hash(self: Target) -> int:
+        nonlocal hashed
+        hashed += 1
+        return original_hash(self)
+
+    original_hash = Target.__hash__
+    owners_rule_runner.write_files(
+        {
+            "BUILD": "generator(name='all', sources=['**/*.txt'])",
+            **{f"demo/f{i}.txt": "" for i in range(32)},
+        }
+    )
+    assert_owners(
+        owners_rule_runner,
+        ["demo/f0.txt"],
+        expected={Address("", target_name="all", relative_file_path="demo/f0.txt")},
+    )
+    monkeypatch.setattr(Target, "__hash__", counted_hash)
+    for i in range(1, 32):
+        assert_owners(
+            owners_rule_runner,
+            [f"demo/f{i}.txt"],
+            expected={Address("", target_name="all", relative_file_path=f"demo/f{i}.txt")},
+        )
+    assert hashed == 0, "a further file of a known folder must not go through its targets again"
+
+
+def test_owners_one_several_and_none(owners_rule_runner: RuleRunner) -> None:
+    """The owners of files of several folders, asked one by one and together."""
+    owners_rule_runner.write_files(
+        {
+            "BUILD": "generator(name='deep', sources=['a/**/*.txt'])",
+            "a/BUILD": "target(name='by-name', sources=['b/shared.txt'])",
+            "a/b/BUILD": dedent(
+                """\
+                target(name='here', sources=['shared.txt'])
+                generator(name='logs', sources=['*.log'])
+                """
+            ),
+            "a/one.txt": "",
+            "a/b/shared.txt": "",
+            "a/b/x.log": "",
+            "a/b/nobody.md": "",
+            "c/nobody.txt": "",
+        }
+    )
+    expected = {
+        "a/one.txt": {Address("", target_name="deep", relative_file_path="a/one.txt")},
+        "a/b/shared.txt": {
+            Address("", target_name="deep", relative_file_path="a/b/shared.txt"),
+            Address("a", target_name="by-name"),
+            Address("a/b", target_name="here"),
+        },
+        "a/b/x.log": {Address("a/b", target_name="logs", relative_file_path="x.log")},
+        "a/b/nobody.md": set(),
+        "c/nobody.txt": set(),
+    }
+    for path, owners in expected.items():
+        assert_owners(owners_rule_runner, [path], expected=owners)
+    assert_owners(owners_rule_runner, expected, expected=set().union(*expected.values()))
+
+
+def test_owners_of_a_deleted_and_a_moved_file(owners_rule_runner: RuleRunner) -> None:
+    owners_rule_runner.write_files(
+        {
+            "old/BUILD": "generator(name='old', sources=['*.txt'])",
+            "old/f.txt": "",
+            "old/stays.txt": "",
+            "new/BUILD": "generator(name='new', sources=['*.txt'])",
+            "new/stays.txt": "",
+        }
+    )
+    generated_old = Address("old", target_name="old", relative_file_path="f.txt")
+    assert_owners(owners_rule_runner, ["old/f.txt"], expected={generated_old})
+    assert_owners(owners_rule_runner, ["new/f.txt"], expected={Address("new", target_name="new")})
+
+    owners_rule_runner.write_files({"new/f.txt": ""})
+    Path(owners_rule_runner.build_root, "old/f.txt").unlink()
+    owners_rule_runner.scheduler.scheduler.invalidate_all_files()
+    generated_new = Address("new", target_name="new", relative_file_path="f.txt")
+    assert_owners(owners_rule_runner, ["new/f.txt"], expected={generated_new})
+    assert_owners(owners_rule_runner, ["old/f.txt"], expected={Address("old", target_name="old")})
+    assert_owners(
+        owners_rule_runner,
+        ["old/f.txt", "new/f.txt"],
+        expected={Address("old", target_name="old"), generated_new},
+    )
+
+
+def test_owners_see_a_target_that_is_new_or_gone(owners_rule_runner: RuleRunner) -> None:
+    owners_rule_runner.write_files({"BUILD": "", "a/b/f.txt": "", "a/b/g.txt": ""})
+    assert_owners(owners_rule_runner, ["a/b/f.txt"], expected=set())
+
+    # A target in a folder above that had none, then a second one in the file's own folder.
+    owners_rule_runner.write_files({"a/BUILD": "target(name='above', sources=['b/f.txt'])"})
+    above = Address("a", target_name="above")
+    assert_owners(owners_rule_runner, ["a/b/f.txt"], expected={above})
+    owners_rule_runner.write_files({"a/b/BUILD": "generator(name='here', sources=['*.txt'])"})
+    here = Address("a/b", target_name="here", relative_file_path="f.txt")
+    assert_owners(owners_rule_runner, ["a/b/f.txt"], expected={above, here})
+
+    Path(owners_rule_runner.build_root, "a/BUILD").unlink()
+    owners_rule_runner.scheduler.scheduler.invalidate_all_files()
+    assert_owners(owners_rule_runner, ["a/b/f.txt"], expected={here})
+
+
+def test_owners_honour_the_global_filter_for_each_generated_target() -> None:
+    """A generated target can pass `--tag` where its generator does not, and the reverse."""
+    rule_runner = RuleRunner(
+        rules=[QueryRule(Owners, [OwnersRequest])],
+        target_types=[MockTarget, MockTargetGenerator, MockGeneratedTarget],
+        inherent_environment=None,
+    )
+    rule_runner.set_options(["--tag=wanted"])
+    rule_runner.write_files(
+        {
+            "BUILD": dedent(
+                """\
+                generator(name='some', sources=['a/*.txt'], overrides={'a/f.txt': {'tags': ['wanted']}})
+                generator(
+                    name='others',
+                    sources=['a/*.txt'],
+                    tags=['wanted'],
+                    overrides={'a/f.txt': {'tags': ['other']}},
+                )
+                """
+            ),
+            "a/f.txt": "",
+            "a/g.txt": "",
+        }
+    )
+
+    def owners(path: str) -> set[Address]:
+        request = OwnersRequest((path,), filter_by_global_options=True)
+        return set(rule_runner.request(Owners, [request]))
+
+    assert owners("a/f.txt") == {Address("", target_name="some", relative_file_path="a/f.txt")}
+    assert owners("a/g.txt") == {Address("", target_name="others", relative_file_path="a/g.txt")}
+
+
 def test_owners_index_changes_with_sources(owners_rule_runner: RuleRunner) -> None:
     owners_rule_runner.write_files(
         {
