@@ -10,13 +10,13 @@ import json
 import logging
 import os.path
 from collections import defaultdict
-from collections.abc import Coroutine, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any, DefaultDict, NamedTuple, Type, TypeVar, cast
 
 from pants.base.deprecated import warn_or_error
-from pants.base.specs import AncestorGlobSpec, RawSpecsWithoutFileOwners, RecursiveGlobSpec
+from pants.base.specs import DirGlobSpec, RawSpecsWithoutFileOwners, RecursiveGlobSpec
 from pants.build_graph.address import BuildFileAddressRequest, ResolveError
 from pants.engine.addresses import Address, Addresses, AddressInput, UnparsedAddressInputs
 from pants.engine.collection import Collection
@@ -106,6 +106,7 @@ from pants.engine.target import (
 from pants.engine.unions import UnionMembership, UnionRule
 from pants.option.bootstrap_options import UnmatchedBuildFileGlobs
 from pants.option.global_options import GlobalOptions
+from pants.util.dirutil import recursive_dirname
 from pants.util.docutil import bin_name, doc_url
 from pants.util.frozendict import FrozenDict
 from pants.util.logging import LogLevel
@@ -1236,7 +1237,16 @@ def find_source_blocks_owners(
 
 @dataclass(frozen=True)
 class _OwnersCandidateRequest:
-    targets: tuple[Target, ...]
+    """The targets resident in one folder, as candidates to own files in it or below it.
+
+    For live files, we use `Targets`, which causes generated targets to be used rather than their
+    target generators. For deleted files we use `UnexpandedTargets`, which have the original
+    declared `sources` globs from target generators.
+    """
+
+    directory: str
+    live: bool
+    filter_by_global_options: bool
 
 
 @dataclass(frozen=True)
@@ -1252,14 +1262,38 @@ class _OwnersCandidateIndex:
         return [self.targets[index] for index in sorted(indexes)]
 
 
-@rule
-def index_owners_candidates(request: _OwnersCandidateRequest) -> _OwnersCandidateIndex:
-    # Ancestor generators can own thousands of files. Their expanded candidates are the same
-    # across source queries in a directory: index them once, instead of matching all of them
-    # again for each imported file. The native matcher still decides exclusions and glob semantics.
+@rule(_masked_types=[EnvironmentName])
+async def index_owners_candidates(request: _OwnersCandidateRequest) -> _OwnersCandidateIndex:
+    # Ancestor generators can own thousands of files, and every file below them is looked up. The
+    # request names only the folder: its targets are resolved and indexed once, and no lookup
+    # collects, orders or hashes them again. The native matcher still decides exclusions and glob
+    # semantics.
+    raw_specs = RawSpecsWithoutFileOwners(
+        dir_globs=(DirGlobSpec(request.directory),),
+        filter_by_global_options=request.filter_by_global_options,
+        description_of_origin="<owners rule - unused>",
+        unmatched_glob_behavior=GlobMatchErrorBehavior.ignore,
+    )
+    resolved: Iterable[Target]
+    if not request.live:
+        resolved = await resolve_unexpanded_targets(
+            **implicitly({raw_specs: RawSpecsWithoutFileOwners})
+        )
+    elif request.filter_by_global_options:
+        resolved = await filter_targets(**implicitly({raw_specs: RawSpecsWithoutFileOwners}))
+    else:
+        resolved = await resolve_targets(**implicitly({raw_specs: RawSpecsWithoutFileOwners}))
+
+    targets = tuple(
+        target
+        for target in resolved
+        # A target generated into this folder from one above it is a candidate of its generator's
+        # folder already, unless a filter left that generator out.
+        if request.filter_by_global_options or target.address.spec_path == request.directory
+    )
     literal_paths: dict[str, list[int]] = defaultdict(list)
     wildcard_indexes = []
-    for index, target in enumerate(request.targets):
+    for index, target in enumerate(targets):
         sources = target.get(SourcesField)
         for pattern in sources.filespec.includes:
             if any(character in pattern for character in "*?[\\"):
@@ -1267,7 +1301,7 @@ def index_owners_candidates(request: _OwnersCandidateRequest) -> _OwnersCandidat
                 break
             literal_paths[str(PurePath(pattern))].append(index)
     return _OwnersCandidateIndex(
-        request.targets,
+        targets,
         FrozenDict((path, tuple(indexes)) for path, indexes in literal_paths.items()),
         tuple(wildcard_indexes),
     )
@@ -1292,67 +1326,32 @@ async def find_owners(
 
     live_files = FrozenOrderedSet(sources_paths.files)
     deleted_files = FrozenOrderedSet(s for s in owners_request.sources if s not in live_files)
-    live_dirs = FrozenOrderedSet(os.path.dirname(s) for s in live_files)
-    deleted_dirs = FrozenOrderedSet(os.path.dirname(s) for s in deleted_files)
 
-    def create_live_and_deleted_gets(
-        *, filter_by_global_options: bool
-    ) -> tuple[
-        Coroutine[Any, Any, FilteredTargets | Targets],
-        Coroutine[Any, Any, UnexpandedTargets],
-    ]:
-        """Walk up the buildroot looking for targets that would conceivably claim changed sources.
-
-        For live files, we use Targets, which causes generated targets to be used rather than their
-        target generators. For deleted files we use UnexpandedTargets, which have the original
-        declared `sources` globs from target generators.
+    def candidate_requests(
+        paths: Iterable[str], *, live: bool
+    ) -> tuple[_OwnersCandidateRequest, ...]:
+        """Walk up the buildroot looking for targets that would conceivably claim the paths.
 
         We ignore unrecognized files, which can happen e.g. when finding owners for deleted files.
         """
-        live_raw_specs = RawSpecsWithoutFileOwners(
-            ancestor_globs=tuple(AncestorGlobSpec(directory=d) for d in live_dirs),
-            filter_by_global_options=filter_by_global_options,
-            description_of_origin="<owners rule - unused>",
-            unmatched_glob_behavior=GlobMatchErrorBehavior.ignore,
+        directories = FrozenOrderedSet(
+            directory for path in paths for directory in recursive_dirname(os.path.dirname(path))
         )
-        live_get = (
-            filter_targets(**implicitly({live_raw_specs: RawSpecsWithoutFileOwners}))
-            if filter_by_global_options
-            else resolve_targets(**implicitly({live_raw_specs: RawSpecsWithoutFileOwners}))
-        )
-        deleted_get = resolve_unexpanded_targets(
-            **implicitly(
-                RawSpecsWithoutFileOwners(
-                    ancestor_globs=tuple(AncestorGlobSpec(directory=d) for d in deleted_dirs),
-                    filter_by_global_options=filter_by_global_options,
-                    description_of_origin="<owners rule - unused>",
-                    unmatched_glob_behavior=GlobMatchErrorBehavior.ignore,
-                ),
-            )
-        )
-        return live_get, deleted_get
-
-    live_get, deleted_get = create_live_and_deleted_gets(
-        filter_by_global_options=owners_request.filter_by_global_options
-    )
-    live_candidate_tgts, deleted_candidate_tgts = await concurrently(live_get, deleted_get)
-
-    def grouped_candidates(targets: Iterable[Target]) -> tuple[_OwnersCandidateRequest, ...]:
-        # Sibling queries share ancestor targets but have different local targets. Index each
-        # declaring directory independently so its paths are not copied into every descendant's
-        # combined candidate set. Canonical order also shares a group when queries encounter it
-        # in different orders. The target values still provide ordinary cache invalidation.
-        by_directory: dict[str, list[Target]] = defaultdict(list)
-        for target in targets:
-            by_directory[target.address.spec_path].append(target)
         return tuple(
-            _OwnersCandidateRequest(tuple(sorted(group, key=lambda target: target.address)))
-            for group in by_directory.values()
+            _OwnersCandidateRequest(
+                directory,
+                live=live,
+                filter_by_global_options=owners_request.filter_by_global_options,
+            )
+            for directory in directories
         )
 
     live_indexes, deleted_indexes = await concurrently(
-        concurrently(index_owners_candidates(request) for request in grouped_candidates(targets))
-        for targets in (live_candidate_tgts, deleted_candidate_tgts)
+        concurrently(
+            index_owners_candidates(request, **implicitly())
+            for request in candidate_requests(paths, live=live)
+        )
+        for paths, live in ((live_files, True), (deleted_files, False))
     )
 
     result = set()
