@@ -4,7 +4,7 @@ This is official Pants **2.33.2** plus the reviewed fixes below. Every fix has a
 Upstream submission is optional and belongs only to the owner; it is not a build or approval gate.
 Apart from the version label and this file, nothing else differs from the `release_2.33.2` tag.
 
-Version: `2.33.2+dspot.28`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.28"` in
+Version: `2.33.2+dspot.29`. A repository pins it like any Pants version: `pants_version = "2.33.2+dspot.29"` in
 `pants.toml`. The stock scie-pants launcher fetches it through `PANTS_BOOTSTRAP_URLS`, set in the repository's
 committed `.pants.bootstrap`. There's no wrapper script.
 
@@ -65,13 +65,10 @@ lookup and leading-slash wrapper filename do not provide a working root-project 
 
 ## Rules for this branch
 
-`+dspot.28` releases the reviewed Python-only planner fixes through #97, merged as
-`919c613570ed31b49f6daca6d889ded7fcce3f6e`: indexed source ownership and TypeScript
-configuration discovery, import inference without per-import coroutines, and shared
-Node package targets resolved once and injected into their callers. Native build
-inputs are unchanged from `+dspot.27`. Build through the supported release workflow
-below; stage its checksum-verified PEX on every runner before changing any company pin.
-The company pin and runner capacity are unchanged by this release.
+`+dspot.29` releases patch 33 (#102): the folder rules also judge the links of a shell test, and a `!` ignore no
+longer hides an input that the process uses. It holds `+dspot.28` and that patch, nothing else. Only Python files
+change; the native build inputs are those of `+dspot.28`. A repository may hold links that only this build refuses, so
+it repairs those first (`pants lint --only=visibility ::`), then moves its pin.
 
 - Fixes are reviewed on this fork and recorded above with their removal conditions. The owner clarified on
   2026-11-12 that an open upstream PR is not required. Only the owner may submit or discuss changes upstream.
@@ -79,7 +76,7 @@ The company pin and runner capacity are unchanged by this release.
   immutable release (immutable releases were enabled on this fork after `+dspot.1` was published). `+dspot.3` adds
   patches 3 and 4; `+dspot.4` adds patch 5; `+dspot.5` adds patches 6 and 7; `+dspot.6` corrects them (#3: config
   discovery inventories sources and configs, never the installed resolve's links). `+dspot.7` adds patch 8
-  from the approved config-input and package/output-validation fix. `+dspot.8` adds patch 9; `+dspot.9` adds patch 10; `+dspot.10` adds patches 11 and 12. `+dspot.11` replaces patch 1 with upstream's merged #23754 (owner, 16 Nov: where Pants already has a way, we use theirs); patch 6 stays, as its row says why. `+dspot.12` adds patch 13; `+dspot.13` adds patch 14; `+dspot.14` adds patch 15; `+dspot.16` adds patch 17; `+dspot.17` adds patch 18 (#63, a digest subset never walks the links it does not match; #60, pnpm's package store linked into the TypeScript check's sandboxes). `+dspot.18` adds patch 19; `+dspot.19` adds patch 20; `+dspot.20` adds patch 16's common test-input preflight. `+dspot.21` adds patch 21's nested-call inference repair; the selected TypeScript input boundary from #69 remains unchanged. `+dspot.22` adds patch 22's shared graph-node payload. `+dspot.23` adds patch 23's iterative memory summary and patch 24's canonical interned-parameter payload (#76). `+dspot.24` adds the reviewed Python-only fixes in #78 (project-scoped Node imports, patch 25), #80 (TypeScript/TSX compiler ownership beside audit resources, patch 26) and #81 (unused BUILD-file ownership fan-out removed, patch 27). Its Rust sources and native build inputs are unchanged from `+dspot.23`. `+dspot.25` incorporates #83 and #84: #84 removes patch 26 and its intermediate explicit-data-owner helper, restoring upstream source ownership for TypeScript and TSX. Explicit file/resource ownership, including globbed data, is respected; unowned compiler and test sources are still tailored. The memory repair from #81 remains included. Native inputs are unchanged from `+dspot.24`. `+dspot.27` adds patch 28, the ESLint lint backend (Python only; native inputs unchanged from `+dspot.26`). Every release from `+dspot.2` on is
+  from the approved config-input and package/output-validation fix. `+dspot.8` adds patch 9; `+dspot.9` adds patch 10; `+dspot.10` adds patches 11 and 12. `+dspot.11` replaces patch 1 with upstream's merged #23754 (owner, 16 Nov: where Pants already has a way, we use theirs); patch 6 stays, as its row says why. `+dspot.12` adds patch 13; `+dspot.13` adds patch 14; `+dspot.14` adds patch 15; `+dspot.16` adds patch 17; `+dspot.17` adds patch 18 (#63, a digest subset never walks the links it does not match; #60, pnpm's package store linked into the TypeScript check's sandboxes). `+dspot.18` adds patch 19; `+dspot.19` adds patch 20; `+dspot.20` adds patch 16's common test-input preflight. `+dspot.21` adds patch 21's nested-call inference repair; the selected TypeScript input boundary from #69 remains unchanged. `+dspot.22` adds patch 22's shared graph-node payload. `+dspot.23` adds patch 23's iterative memory summary and patch 24's canonical interned-parameter payload (#76). `+dspot.24` adds the reviewed Python-only fixes in #78 (project-scoped Node imports, patch 25), #80 (TypeScript/TSX compiler ownership beside audit resources, patch 26) and #81 (unused BUILD-file ownership fan-out removed, patch 27). Its Rust sources and native build inputs are unchanged from `+dspot.23`. `+dspot.25` incorporates #83 and #84: #84 removes patch 26 and its intermediate explicit-data-owner helper, restoring upstream source ownership for TypeScript and TSX. Explicit file/resource ownership, including globbed data, is respected; unowned compiler and test sources are still tailored. The memory repair from #81 remains included. Native inputs are unchanged from `+dspot.24`. `+dspot.27` adds patch 28, the ESLint lint backend, patch 29 and patch 30, which changes the native engine. `+dspot.28` adds patches 31 and 32, patch 7's compiler process for each program (#101), the planner repairs of #93, #94 and #95, and the linux_aarch64 build (#99). `+dspot.29` adds patch 33. Every release from `+dspot.2` on is
   immutable: the launcher can't check the PEX's hash.
 - When a patch's upstream PR is released, the next build drops it and bumps the `+dspot.N` label. When none is left,
   repositories go back to the plain official version and this branch is retired.
@@ -124,18 +121,24 @@ The company pin and runner capacity are unchanged by this release.
   source scan, and a check run only by pytest would let `test_shell_command`/unittest targets bypass it.
 - Patch 17 is the per-Sandboxer socket repair (`+dspot.16`, DSpotDevelopers/pants#41), retained in `+dspot.17`.
 - This release commit changes only this record and `src/python/pants/VERSION`.
-- `+dspot.10` is built by `.github/workflows/dspot-pants.yaml` on the pull request that adds this line: its `build` job runs
-  the release steps above on our `dspot` runner and keeps the wheels and PEX as the run's `release-<head>` artifact,
-  which is what gets published. Pull requests our worker lines open can start it since DSpotDevelopers/pants#28.
-  #30's own run linked its natives against the runner's glibc 2.39 (`native_engine.so` named GLIBC_2.39), so its
-  artifact was not published; the first run with the glibc 2.28 build is the one that is. DSpotDevelopers/pants#31
-  changed only this branch's copy of the workflow, so the first run on the pull request that adds this line
-  (45048880245) still ran `main`'s old build step: no zig, no floor check, and its natives named GLIBC_2.39, so it was
-  not published either. The release is that pull request's run after DSpotDevelopers/pants#33 put the build on
-  `main`: its head is `+dspot.10`'s release source. It changes this record, the workflow test's account of where the
-  workflow comes from, and where the build script keeps its zig wrappers: its first run linked every native file at
-  GLIBC_2.28 but wrote the wrappers into `build-support/bin/rust`, whose files the engine hash covers, so the tests job
-  (a checkout without them) rebuilt the engine it was handed and failed. They live in the runner's temp folder now.
+
+## Publishing a release
+
+As `+dspot.28` was published. A published release can't be changed, so every check comes before that step.
+
+1. A pull request changes the label and this record. Its run of `dspot-pants.yaml` builds both machines' files from the
+   pull request's head: `build` the linux_x86_64 wheel and PEX, `release-aarch64` the linux_aarch64 ones. Both jobs
+   refuse a native file that needs a newer glibc than 2.28. The eight `tests` shards and `result` must be green.
+2. After the merge, the merged tree must be the tested tree (`git rev-parse <commit>^{tree}` on both).
+3. That run's `release.tar.gz` and `release-aarch64.tar.gz` are taken from the build store, each with its `.sha256`.
+   The store keeps them for seven days. They are the files to publish, never a local rebuild.
+4. Both archives must match their `.sha256`. Each PEX and wheel must name this version and its machine, hold the
+   merged source's Python files byte for byte. Each PEX answers `pants --version` with the label before a
+   repository names it.
+5. The release stands on the merge commit, with both PEXes, both wheels, the testutil wheel and `SHA256SUMS`. After
+   publishing, the files downloaded from their public addresses must match `SHA256SUMS`.
+6. A repository moves its pin last: first its runners hold the file, then it trusts the file's checksum, then it names
+   the version.
 
 ## JavaScript test execution environments (patch 9)
 
