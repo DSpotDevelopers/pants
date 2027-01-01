@@ -27,7 +27,11 @@ jobs:
   qualified-scope:
     if: github.repository == 'DSpotDevelopers/pants'
     # The tests job's runner class: the same suites' Docker and Buildbarn cells need the admitted socket and Compose.
-    runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
+    runs-on: [self-hosted, linux, x64, dspot, heavy-ok]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     # Every suite of the scope on one slot: the first runs measure it.
     timeout-minutes: 720
     env:
@@ -42,6 +46,10 @@ jobs:
       HONEYCOMB_API_KEY: --DISABLED--
       PANTS_OPENTELEMETRY_ENABLED: 'False'
     steps:
+      - name: This machine has no Docker socket
+        run: |
+          test ! -S /var/run/docker.sock
+          echo "no Docker socket on this machine"
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 1
@@ -88,6 +96,9 @@ jobs:
         env:
           # As the tests job: DSpot's Pants build does not use Docker environments, and the runners give no job a Docker
           # daemon Pants' sandbox may bind-mount.
+          PANTS_TEST_SHARD: ${{ matrix.shard }}/4
+          PANTS_TEST_FORCE: 'true'
+          PANTS_TEST_OUTPUT: all
           PANTS_PYTEST_ARGS: >-
             ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
         run: |
@@ -103,6 +114,3 @@ jobs:
             printf 'Tests peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
             cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Save Rust build inputs in Garage
-        if: ${{ !cancelled() }}
-        run: build-support/bin/dspot_ci_store.sh save-cache nightly
