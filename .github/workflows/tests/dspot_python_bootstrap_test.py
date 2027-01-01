@@ -52,4 +52,6 @@ def test_bootstrap_proof_covers_both_runner_classes() -> None:
 
 def test_selected_backend_suites_require_the_guarded_docker_socket() -> None:
     jobs = yaml.safe_load(Path(".github/workflows/dspot-pants.yaml").read_text())["jobs"]
-    assert "docker-socket" in jobs["tests"]["runs-on"]
+    (docker,) = jobs["tests"]["strategy"]["matrix"]["include"]
+    assert docker["tag"] == "docker"
+    assert "docker-socket" in docker["runs-on"]

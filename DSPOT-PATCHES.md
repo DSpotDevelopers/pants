@@ -128,7 +128,7 @@ As `+dspot.28` was published. A published release can't be changed, so every che
 
 1. A pull request changes the label and this record. Its run of `dspot-pants.yaml` builds both machines' files from the
    pull request's head: `build` the linux_x86_64 wheel and PEX, `release-aarch64` the linux_aarch64 ones. Both jobs
-   refuse a native file that needs a newer glibc than 2.28. The eight `tests` shards and `result` must be green.
+   refuse a native file that needs a newer glibc than 2.28. Every part of `tests` and `result` must be green.
 2. After the merge, the merged tree must be the tested tree (`git rev-parse <commit>^{tree}` on both).
 3. That run's `release.tar.gz` and `release-aarch64.tar.gz` are taken from the build store, each with its `.sha256`.
    The store keeps them for seven days. They are the files to publish, never a local rebuild.

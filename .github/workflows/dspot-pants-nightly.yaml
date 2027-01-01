@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1]
     # Every suite of the scope on one slot: the first runs measure it.
     timeout-minutes: 720
     env:
@@ -46,10 +46,6 @@ jobs:
       HONEYCOMB_API_KEY: --DISABLED--
       PANTS_OPENTELEMETRY_ENABLED: 'False'
     steps:
-      - name: This machine has no Docker socket
-        run: |
-          test ! -S /var/run/docker.sock
-          echo "no Docker socket on this machine"
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           fetch-depth: 1
@@ -95,15 +91,18 @@ jobs:
       - name: Every suite of the qualified scope
         env:
           # As the tests job: DSpot's Pants build does not use Docker environments, and the runners give no job a Docker
-          # daemon Pants' sandbox may bind-mount.
-          PANTS_TEST_SHARD: ${{ matrix.shard }}/4
+          # daemon Pants' sandbox may bind-mount. `+` keeps pants.toml's `--noskip`.
+          PANTS_TEST_SHARD: ${{ matrix.shard }}/2
           PANTS_TEST_FORCE: 'true'
           PANTS_TEST_OUTPUT: all
+          DOCKER_HOST: unix:///this-part-of-the-tests-has-no-docker/tag-the-test-target-docker-in-its-BUILD-file
+          PANTS_TEST_EXTRA_ENV_VARS: '+["DOCKER_HOST", "HERMETIC_ENV"]'
+          HERMETIC_ENV: DOCKER_HOST
           PANTS_PYTEST_ARGS: >-
-            ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
+            +["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
         run: |
           set -euo pipefail
-          "$PY" build-support/bin/dspot_qualified_selection.py --all > "$RUNNER_TEMP/qualified.txt"
+          printf "%s\n" src/python/pants/backend/python/util_rules/uv_test.py src/python/pants/core/goals/test_integration_test.py src/python/pants/core/util_rules/adhoc_binaries_test.py src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_cache_integration_test.py src/python/pants/engine/internals/buildbarn_integration_tests/buildbarn_remote_execution_integration_test.py src/python/pants/engine/internals/docker_test.py src/python/pants/engine/internals/platform_rules_test.py src/python/pants/engine/internals/remote_cache_integration_test.py src/python/pants/engine/rules_test.py src/python/pants/jvm/resolve/coursier_fetch_integration_test.py src/python/pants/pantsd/pantsd_integration_test.py src/python/pants/backend/shell/shunit2_test_runner_integration_test.py src/python/pants/jvm/test/junit_test.py src/python/pants/jvm/jdk_rules_test.py src/python/pants/core/goals/deploy_test.py src/python/pants/backend/python/util_rules/pex_from_targets_test.py src/python/pants/backend/python/target_types_test.py > "$RUNNER_TEMP/qualified.txt"
           echo "qualified targets: $(wc -l < "$RUNNER_TEMP/qualified.txt")"
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
           time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test

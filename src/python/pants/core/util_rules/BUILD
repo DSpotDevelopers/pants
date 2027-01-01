@@ -3,4 +3,6 @@
 
 python_sources()
 
-python_tests(name="tests")
+python_tests(name="tests", sources=["*_test.py", "!adhoc_binaries_test.py"])
+
+python_tests(name="docker_tests", sources=["adhoc_binaries_test.py"], tags=["docker"])

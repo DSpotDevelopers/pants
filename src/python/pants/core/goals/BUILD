@@ -13,7 +13,15 @@ python_tests(
 
 python_tests(
     name="integration",
-    sources=["*_integration_test.py"],
+    sources=["*_integration_test.py", "!test_integration_test.py"],
     dependencies=["testprojects/src/python:hello_directory"],
+    timeout=240,
+)
+
+python_tests(
+    name="docker_integration",
+    sources=["test_integration_test.py"],
+    dependencies=["testprojects/src/python:hello_directory"],
+    tags=["docker"],
     timeout=240,
 )
