@@ -39,8 +39,10 @@ def test_it_runs_once_a_day_and_on_demand_never_on_a_pull_request() -> None:
     assert len(schedule["cron"].split()) == 5
 
 
-def test_it_runs_on_the_tests_jobs_own_runner_class() -> None:
-    assert _job()["runs-on"] == _load(PR_RUN)["jobs"]["tests"]["runs-on"]
+def test_it_runs_on_the_runner_class_of_the_tests_jobs_docker_part() -> None:
+    # One job runs every suite, those that need Docker included.
+    (docker,) = _load(PR_RUN)["jobs"]["tests"]["strategy"]["matrix"]["include"]
+    assert _job()["runs-on"] == docker["runs-on"]
 
 
 def _minor(version: str) -> str:

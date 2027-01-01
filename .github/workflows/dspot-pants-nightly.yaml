@@ -87,9 +87,9 @@ jobs:
       - name: Every suite of the qualified scope
         env:
           # As the tests job: DSpot's Pants build does not use Docker environments, and the runners give no job a Docker
-          # daemon Pants' sandbox may bind-mount.
+          # daemon Pants' sandbox may bind-mount. `+` keeps pants.toml's `--noskip`.
           PANTS_PYTEST_ARGS: >-
-            ["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
+            +["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
         run: |
           set -euo pipefail
           "$PY" build-support/bin/dspot_qualified_selection.py --all > "$RUNNER_TEMP/qualified.txt"

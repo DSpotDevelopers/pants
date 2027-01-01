@@ -9,4 +9,6 @@ import yaml
 def test_qualification_routes_docker_tests_to_an_admitted_runner() -> None:
     workflow = Path(__file__).resolve().parents[2] / ".github/workflows/dspot-pants.yaml"
     tests = yaml.safe_load(workflow.read_text())["jobs"]["tests"]
-    assert {"heavy-ok", "docker-socket"} <= set(tests["runs-on"])
+    assert tests["runs-on"] == "${{ matrix.runs-on }}"
+    (docker,) = tests["strategy"]["matrix"]["include"]
+    assert {"heavy-ok", "docker-socket"} <= set(docker["runs-on"])
