@@ -21,9 +21,10 @@ from pants.backend.shell.target_types import (
 )
 from pants.backend.shell.target_types import rules as target_types_rules
 from pants.core.util_rules import external_tool
+from pants.core.util_rules.ambiguous_dependency_behavior import AmbiguousDependencyError
 from pants.engine.addresses import Address
 from pants.engine.target import InferredDependencies
-from pants.testutil.rule_runner import QueryRule, RuleRunner
+from pants.testutil.rule_runner import QueryRule, RuleRunner, engine_error
 from pants.util.frozendict import FrozenDict
 
 
@@ -157,3 +158,42 @@ def test_dependency_inference(rule_runner: RuleRunner, caplog) -> None:
     assert "The target ambiguous/main.sh:main sources `ambiguous/dep.sh`" in caplog.text
     assert "['ambiguous/dep.sh:dep1', 'ambiguous/dep.sh:dep2']" in caplog.text
     assert "disambiguated.sh" not in caplog.text
+
+
+def test_ambiguity_behavior(rule_runner: RuleRunner, caplog) -> None:
+    rule_runner.write_files(
+        {
+            "lib/dep.sh": "",
+            "lib/BUILD": "shell_sources(name='a')\nshell_sources(name='b')\n",
+            "app/main.sh": "source lib/dep.sh",
+            "app/BUILD": dedent(
+                """\
+                shell_sources(name='unchosen')
+                shell_sources(name='included', dependencies=['lib/dep.sh:a'])
+                shell_sources(name='ignored', dependencies=['!lib/dep.sh:b'])
+                """
+            ),
+        }
+    )
+
+    def run_dep_inference(name: str, *args: str) -> InferredDependencies:
+        rule_runner.set_options(args, env_inherit={"PATH"})
+        tgt = rule_runner.get_target(Address("app", target_name=name, relative_file_path="main.sh"))
+        return rule_runner.request(
+            InferredDependencies,
+            [InferShellDependencies(ShellDependenciesInferenceFieldSet.create(tgt))],
+        )
+
+    # Unset, Pants only warns and infers no dependency, so nothing judges the link.
+    assert run_dep_inference("unchosen") == InferredDependencies([])
+    assert "The target app/main.sh:unchosen sources `lib/dep.sh`" in caplog.text
+
+    strict = "--shell-setup-ambiguity-behavior=error"
+    with engine_error(AmbiguousDependencyError, contains="lib/dep.sh: lib/dep.sh:a, lib/dep.sh:b"):
+        run_dep_inference("unchosen", strict)
+
+    # An owner the target's own `dependencies` choose is no ambiguity.
+    assert run_dep_inference("included", strict) == InferredDependencies([])
+    assert run_dep_inference("ignored", strict) == InferredDependencies(
+        [Address("lib", target_name="a", relative_file_path="dep.sh")]
+    )

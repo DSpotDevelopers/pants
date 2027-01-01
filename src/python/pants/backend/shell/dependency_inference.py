@@ -15,6 +15,10 @@ from typing import DefaultDict
 from pants.backend.shell.lint.shellcheck.subsystem import Shellcheck
 from pants.backend.shell.subsystems.shell_setup import ShellSetup
 from pants.backend.shell.target_types import ShellDependenciesField, ShellSourceField
+from pants.core.util_rules.ambiguous_dependency_behavior import (
+    handle_ambiguous_dependencies,
+    remaining_ambiguous_owners,
+)
 from pants.core.util_rules.external_tool import download_external_tool
 from pants.engine.addresses import Address
 from pants.engine.collection import DeduplicatedCollection
@@ -203,6 +207,16 @@ async def infer_shell_dependencies(
             maybe_disambiguated = explicitly_provided_deps.disambiguated(ambiguous)
             if maybe_disambiguated:
                 result.add(maybe_disambiguated)
+    handle_ambiguous_dependencies(
+        address,
+        shell_setup.ambiguity_behavior,
+        (
+            (path, remaining_ambiguous_owners(explicitly_provided_deps, owners))
+            for path in detected_imports
+            if (owners := shell_mapping.ambiguous_modules.get(path))
+        ),
+        option="[shell-setup].ambiguity_behavior",
+    )
     return InferredDependencies(sorted(result))
 
 
