@@ -7,7 +7,7 @@ from textwrap import dedent
 
 import pytest
 
-from pants.backend.shell.target_types import ShellCommandTestTarget
+from pants.backend.shell.target_types import ShellCommandTarget, ShellCommandTestTarget
 from pants.backend.visibility.lint import EnforceVisibilityRules, VisibilityFieldSet
 from pants.backend.visibility.lint import rules as lint_rules
 from pants.backend.visibility.rules import rules as visibility_rules
@@ -29,7 +29,12 @@ def rule_runner() -> RuleRunner:
             QueryRule(LintResult, (EnforceVisibilityRules.Batch,)),
             QueryRule(Addresses, (DependenciesRequest,)),
         ],
-        target_types=[FilesGeneratorTarget, GenericTarget, ShellCommandTestTarget],
+        target_types=[
+            FilesGeneratorTarget,
+            GenericTarget,
+            ShellCommandTarget,
+            ShellCommandTestTarget,
+        ],
     )
     rule_runner.write_files(
         {
@@ -170,6 +175,30 @@ def test_lint_refuses_a_forbidden_link_of_a_shell_test(rule_runner: RuleRunner, 
             """
         ).strip()
     )
+
+
+def test_lint_refuses_a_forbidden_input_that_the_outputs_exclude(rule_runner: RuleRunner) -> None:
+    rule_runner.write_files(
+        {
+            "app/BUILD": dedent(
+                """\
+                __dependencies_rules__(("*", "!*"))
+
+                shell_command(
+                    name="generate",
+                    command="true",
+                    execution_dependencies=["forbidden"],
+                    output_dependencies=["!forbidden"],
+                )
+                """
+            ),
+            "forbidden/BUILD": "target()",
+        }
+    )
+    tgt = rule_runner.get_target(Address("app", target_name="generate"))
+    lint_result = run_lint(rule_runner, [tgt])
+    assert lint_result.exit_code == 1
+    assert "shell_command app:generate -> target forbidden:forbidden" in lint_result.stdout
 
 
 def test_lint_leaves_out_a_target_without_links_of_its_own(rule_runner: RuleRunner) -> None:

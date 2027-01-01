@@ -9,8 +9,11 @@ import pytest
 
 from pants.backend.adhoc import run_system_binary
 from pants.backend.adhoc.target_types import SystemBinaryTarget
+from pants.backend.codegen import export_codegen_goal
+from pants.backend.codegen.export_codegen_goal import ExportCodegen
 from pants.backend.shell.goals import test as shell_test
-from pants.backend.shell.target_types import ShellCommandTestTarget
+from pants.backend.shell.target_types import ShellCommandTarget, ShellCommandTestTarget
+from pants.backend.shell.util_rules import shell_command
 from pants.backend.visibility.rules import rules as visibility_rules
 from pants.core.goals import package
 from pants.core.goals import test as core_test
@@ -27,6 +30,8 @@ def rule_runner() -> RuleRunner:
         rules=[
             *visibility_rules(),
             *shell_test.rules(),
+            *shell_command.rules(),
+            *export_codegen_goal.rules(),
             *core_test.rules(),
             *package.rules(),
             *source_files.rules(),
@@ -34,7 +39,12 @@ def rule_runner() -> RuleRunner:
             *system_binaries.rules(),
             *run_system_binary.rules(),
         ],
-        target_types=[FileTarget, ShellCommandTestTarget, SystemBinaryTarget],
+        target_types=[
+            FileTarget,
+            ShellCommandTarget,
+            ShellCommandTestTarget,
+            SystemBinaryTarget,
+        ],
     )
     provider = dedent(
         """\
@@ -68,6 +78,22 @@ def rule_runner() -> RuleRunner:
                     workdir="/",
                     command="echo input | cat",
                     runnable_dependencies=["forbidden:cat"],
+                )
+                shell_command(
+                    name="generate_allowed",
+                    workdir="/",
+                    command="test -f allowed/input.txt && echo staged > result.txt",
+                    output_files=["result.txt"],
+                    execution_dependencies=["allowed:input"],
+                    output_dependencies=["!allowed:input"],
+                )
+                shell_command(
+                    name="generate_forbidden",
+                    workdir="/",
+                    command="test -f forbidden/input.txt && echo staged > result.txt",
+                    output_files=["result.txt"],
+                    execution_dependencies=["forbidden:input"],
+                    output_dependencies=["!forbidden:input"],
                 )
                 """
             ),
@@ -103,3 +129,24 @@ def test_a_shell_test_runs_when_the_rules_are_not_enforced(
     rule_runner: RuleRunner, name: str
 ) -> None:
     assert run_test_goal(rule_runner, name, "--no-visibility-enforce").exit_code == 0
+
+
+def run_codegen_goal(rule_runner: RuleRunner, name: str, *global_args: str) -> GoalRuleResult:
+    return rule_runner.run_goal_rule(
+        ExportCodegen, global_args=global_args, args=[f"app:{name}"], env_inherit={"PATH"}
+    )
+
+
+def test_an_input_the_outputs_exclude_is_judged_as_an_input(rule_runner: RuleRunner) -> None:
+    assert run_codegen_goal(rule_runner, "generate_allowed").exit_code == 0
+    with engine_error(
+        DependencyRuleActionDeniedError, contains="app:generate_forbidden has 1 dependency"
+    ):
+        run_codegen_goal(rule_runner, "generate_forbidden")
+
+
+def test_an_input_the_outputs_exclude_is_used_when_the_rules_are_not_enforced(
+    rule_runner: RuleRunner,
+) -> None:
+    result = run_codegen_goal(rule_runner, "generate_forbidden", "--no-visibility-enforce")
+    assert result.exit_code == 0
