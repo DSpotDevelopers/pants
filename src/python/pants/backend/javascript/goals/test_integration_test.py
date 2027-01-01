@@ -683,3 +683,44 @@ def test_tsx_test_files(
     result = rule_runner.request(TestResult, [given_request_for(tgt, package=package)])
     assert b"Test Suites: 1 passed, 1 total" in result.stderr_bytes
     assert result.exit_code == 0
+
+
+_STEPS: list[tuple[str, str, str, float]] = []
+_LIVE: list = []
+_CASE = [""]
+_new_session = RuleRunner._set_new_session
+
+
+def _drain() -> None:
+    from pants.util.logging import LogLevel
+
+    for scheduler in _LIVE:
+        for unit in scheduler.poll_workunits(LogLevel.TRACE)["completed"]:
+            length = unit.get("duration_secs", 0) + unit.get("duration_nanos", 0) / 1e9
+            _STEPS.append((_CASE[0], unit["name"], unit.get("description") or "", length))
+
+
+def _measured_session(self, scheduler) -> None:
+    from pants.util.logging import LogLevel
+
+    _drain()
+    self.max_workunit_verbosity = LogLevel.TRACE
+    _new_session(self, scheduler)
+    self.scheduler.enable_streaming_workunits()
+    _LIVE[:] = [self.scheduler]
+
+
+RuleRunner._set_new_session = _measured_session  # type: ignore[method-assign]
+
+
+@pytest.fixture(autouse=True)
+def _measured_case(request):
+    _CASE[0] = request.node.name
+    yield
+    _drain()
+    import sys
+
+    for case, name, description, length in _STEPS:
+        if name in ("run_local_process", "setup_sandbox", "download_file") and length > 0.3:
+            print(f"STEP {length:7.2f} {case:60} {name} {description[:80]}", file=sys.stderr, flush=True)
+    _STEPS.clear()

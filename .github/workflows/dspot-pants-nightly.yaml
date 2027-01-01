@@ -27,7 +27,11 @@ jobs:
   qualified-scope:
     if: github.repository == 'DSpotDevelopers/pants'
     # The tests job's runner class: the same suites' Docker and Buildbarn cells need the admitted socket and Compose.
-    runs-on: [self-hosted, linux, x64, dspot, heavy-ok, docker-socket]
+    runs-on: [self-hosted, linux, x64, dspot, heavy-ok]
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2]
     # Every suite of the scope on one slot: the first runs measure it.
     timeout-minutes: 720
     env:
@@ -85,18 +89,21 @@ jobs:
           cpus="$("$PY" build-support/bin/dspot_slot_cpus.py)"
           echo "PANTS_PROCESS_EXECUTION_LOCAL_PARALLELISM=${cpus}" >> "$GITHUB_ENV"
           echo "Pants' process parallelism: ${cpus}"
-      - name: Every suite of the qualified scope
-        env:
-          # As the tests job: DSpot's Pants build does not use Docker environments, and the runners give no job a Docker
-          # daemon Pants' sandbox may bind-mount. `+` keeps pants.toml's `--noskip`.
-          PANTS_PYTEST_ARGS: >-
-            +["--deselect=src/python/pants/backend/python/providers/python_build_standalone/rules_test.py::test_docker_python_path_uses_named_caches_in_container"]
+      - name: The JavaScript suite, with its own empty caches
         run: |
           set -euo pipefail
-          "$PY" build-support/bin/dspot_qualified_selection.py --all > "$RUNNER_TEMP/qualified.txt"
-          echo "qualified targets: $(wc -l < "$RUNNER_TEMP/qualified.txt")"
+          suite=src/python/pants/backend/javascript/goals/test_integration_test.py
+          export CACHE="$RUNNER_TEMP/suite-cache"
+          mkdir -p "$CACHE"
+          for i in 1 2 3; do curl -sS -o /dev/null -w 'registry %{http_code} connect=%{time_connect} total=%{time_total}\n' https://registry.npmjs.org/jest/-/jest-30.2.0.tgz; done
+          curl -sS -o /dev/null -w 'node %{http_code} total=%{time_total} bytes/s=%{speed_download}\n' https://nodejs.org/dist/v24.10.0/node-v24.10.0-linux-x64.tar.xz
+          uptime
           TIMEFORMAT='tests elapsed=%R user=%U system=%S seconds'
-          time ./pants --spec-files="$RUNNER_TEMP/qualified.txt" test
+          status=0
+          time PANTS_TEST_EXTRA_ENV_VARS="+['XDG_CACHE_HOME=$CACHE']" PANTS_PYTEST_ARGS='+["--durations=0", "--durations-min=0.5", "-s"]' ./pants test --output=all --timeout-default=60 "$suite" || status=$?
+          uptime
+          "$PY" -I build-support/bin/npm_log_times.py "$CACHE/pants/named_caches/npm/_logs"
+          exit "$status"
       - name: Report test memory
         if: always()
         run: |
@@ -104,6 +111,3 @@ jobs:
             printf 'Tests peak memory (bytes): ' >> "$GITHUB_STEP_SUMMARY"
             cat /sys/fs/cgroup/memory.peak >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Save Rust build inputs in Garage
-        if: ${{ !cancelled() }}
-        run: build-support/bin/dspot_ci_store.sh save-cache nightly
