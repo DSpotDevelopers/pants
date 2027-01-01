@@ -179,7 +179,9 @@ def test_lint_leaves_out_a_target_without_links_of_its_own(rule_runner: RuleRunn
     assert not VisibilityFieldSet.is_applicable(tgt)
 
 
-def test_other_goals_refuse_a_forbidden_link_of_a_shell_test(rule_runner: RuleRunner) -> None:
+def test_resolving_all_links_refuses_a_forbidden_one_of_a_shell_test(
+    rule_runner: RuleRunner,
+) -> None:
     rule_runner.write_files(SHELL_TEST_BUILD_FILES)
     tgt = rule_runner.get_target(Address("app", target_name="execution"))
     request = DependenciesRequest(
