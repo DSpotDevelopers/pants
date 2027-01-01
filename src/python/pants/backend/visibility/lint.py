@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pants.backend.visibility.rules import VisibilityValidateFieldSet
 from pants.backend.visibility.subsystem import VisibilitySubsystem
 from pants.core.goals.lint import LintResult, LintTargetsRequest
 from pants.core.util_rules.partitions import PartitionerType
@@ -18,14 +19,12 @@ from pants.engine.target import (
     Dependencies,
     DependenciesRequest,
     DependenciesRuleApplicationRequest,
-    FieldSet,
 )
 from pants.util.logging import LogLevel
 
 
 @dataclass(frozen=True)
-class VisibilityFieldSet(FieldSet):
-    required_fields = (Dependencies,)
+class VisibilityFieldSet(VisibilityValidateFieldSet):
     dependencies: Dependencies
 
 

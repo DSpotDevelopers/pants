@@ -1834,6 +1834,8 @@ async def resolve_dependencies(
         for addr in special_cased_field.to_unparsed_address_inputs().values
     )
 
+    # The ignores belong to the `dependencies` field and to inference. `SpecialCasedDependencies` do
+    # not support them: whoever consumes such a field uses every address in it.
     excluded = explicitly_provided_ignores.union(
         *itertools.chain(deps.exclude for deps in inferred)
     )
@@ -1845,10 +1847,9 @@ async def resolve_dependencies(
                     *generated_addresses,
                     *explicitly_provided_includes,
                     *itertools.chain.from_iterable(deps.include for deps in inferred),
-                    *special_cased,
                 )
                 if addr not in excluded
-            }
+            }.union(special_cased)
         )
     )
 

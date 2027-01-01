@@ -48,6 +48,7 @@ from pants.engine.fs import (
 from pants.engine.internals.build_files import resolve_address
 from pants.engine.internals.graph import (
     find_valid_field_sets,
+    resolve_dependencies,
     resolve_target,
     resolve_targets,
     resolve_unparsed_address_inputs,
@@ -75,6 +76,9 @@ from pants.engine.process import (
 )
 from pants.engine.rules import collect_rules, concurrently, implicitly, rule
 from pants.engine.target import (
+    AlwaysTraverseDeps,
+    Dependencies,
+    DependenciesRequest,
     FieldSetsPerTargetRequest,
     InvalidFieldException,
     SourcesField,
@@ -327,6 +331,22 @@ async def resolve_execution_environment(
 ) -> ResolvedExecutionDependencies:
     target_address = request.address
     raw_execution_dependencies = request.execution_dependencies
+
+    # The traversal below starts at the dependencies, so it never sees the target's own links to
+    # them. Resolve those as every other goal does, which validates them (e.g. visibility rules).
+    wrapped_target = await resolve_target(
+        WrappedTargetRequest(
+            target_address, description_of_origin="the execution environment rules"
+        ),
+        **implicitly(),
+    )
+    await resolve_dependencies(
+        DependenciesRequest(
+            wrapped_target.target.get(Dependencies),
+            should_traverse_deps_predicate=AlwaysTraverseDeps(),
+        ),
+        **implicitly(),
+    )
 
     # Always include the execution dependencies that were specified
     if raw_execution_dependencies is not None:

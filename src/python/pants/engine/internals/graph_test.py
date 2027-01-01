@@ -362,6 +362,46 @@ def test_special_cased_dependencies(transitive_targets_rule_runner: RuleRunner) 
     assert transitive_targets.closure == FrozenOrderedSet([root, d2, d1, d3, t2, t1])
 
 
+def test_ignores_of_the_dependencies_field_leave_special_cased_dependencies(
+    transitive_targets_rule_runner: RuleRunner,
+) -> None:
+    """A `!` ignore belongs to the `dependencies` field.
+
+    `SpecialCasedDependencies` do not support ignores, and the rules that consume them always use
+    every address, so the graph must show every one of them.
+    """
+    transitive_targets_rule_runner.write_files(
+        {
+            "BUILD": dedent(
+                """\
+                target(name='both')
+                target(name='plain')
+                target(
+                    name='root',
+                    dependencies=[':plain', '!:both'],
+                    special_cased_deps1=[':both'],
+                )
+                """
+            ),
+        }
+    )
+
+    def dependencies(**kwargs) -> Targets:
+        root = transitive_targets_rule_runner.get_target(Address("", target_name="root"))
+        return transitive_targets_rule_runner.request(
+            Targets, [DependenciesRequest(root[Dependencies], **kwargs)]
+        )
+
+    both, plain = (
+        transitive_targets_rule_runner.get_target(Address("", target_name=name))
+        for name in ("both", "plain")
+    )
+    assert dependencies() == Targets([plain])
+    assert dependencies(should_traverse_deps_predicate=AlwaysTraverseDeps()) == Targets(
+        [both, plain]
+    )
+
+
 # TODO(#12871): Fix this to not be based on generated targets.
 def test_transitive_targets_tolerates_generated_target_cycles(
     transitive_targets_rule_runner: RuleRunner,
